@@ -1,4 +1,4 @@
-# DayDay — Implementation Plan (revision 2)
+# DayDay — Implementation Plan (revision 3)
 
 The uploaded specification is the authoritative requirements document. This plan only sets the build order. Every requirement in the spec stays in scope, whether or not this plan mentions it. Nothing has been built yet.
 
@@ -6,10 +6,10 @@ The uploaded specification is the authoritative requirements document. This plan
 1. **Google Drive archive restored.** The daily 04:00 Tunisia-time archive is back as a Phase E requirement. Revision 1 had dropped it.
 2. **Line-total override follows the spec.** Any user who enters a purchase line may override the total, with a required reason and an audit trail. Revision 1 had restricted this to the owner.
 3. **No price-change notification invented.** The 5% price highlight is shown on screen only. Revision 1 had added an owner notification for it. See open decision D1.
-4. **"Credit balance shown as negative, flagged" is no longer called an owner decision.** It is listed as a display choice for you to confirm (D2), within the spec's rule that an excess is never treated as an ordinary negative balance.
+4. **Credit balance follows decision D2:** "Credit in DayDay's favour", flagged for review.
 5. **Offline form handling added.** The plan now explains exactly how form contents are kept and how saving works (see "Connectivity").
 6. **Login design checked in detail.** The plan now verifies each requirement and lists the real limitations (see "Login design check").
-7. **Assumptions moved out of the plan.** Former "defaults" are now listed as open decisions D1–D6 and will not be built until you answer.
+7. **Decisions D1–D6 recorded as resolved, and a Phase A readiness review added** (revision 3).
 8. **Omissions from revision 1 restored.** Items revision 1 left out or reworded are now listed in the requirements checklist (marked "restored").
 
 ## Decision you made explicitly
@@ -59,7 +59,7 @@ A Foundation -> B Financial ledger -> C Stock -> D Controls/reports -> E Backup,
   - owner can delete an unused item
   - owner can bulk-edit
   - recently and frequently purchased items
-- **Opening balance:** one per supplier, with an effective date. Counted in the balance, not in spending.
+- **Opening balance:** one per supplier, never negative (D4), with an effective date. Counted in the balance, not in spending.
 - **Supplier-reported balance check:** recorded with the discrepancy. The ledger is never changed to match it.
 - **Purchases (standard and quick entry):**
   - most-recent supplier preselected per staff member
@@ -181,14 +181,31 @@ A Foundation -> B Financial ledger -> C Stock -> D Controls/reports -> E Backup,
 - **Staff email recovery:** not possible with internal addresses. The owner resets staff passwords instead, as the spec intends.
 - **Tunisian Arabic wording:** drafted by me; needs review by a native speaker.
 
-## Open decisions (not built until answered)
-- **D1 — §15 lists "Price changes" as a notification category, but no rule says when it fires.** Should a price change create a notification, and for whom?
-- **D2 — How should an excess payment or return show in the balance?** Options: negative with a flag, or a "credit" label. Either way it is flagged for review.
-- **D3 — What counts as a "sufficiently similar" duplicate purchase?** Proposed: same supplier and date, plus the same total or the same items and quantities.
-- **D4 — Can an opening balance be in DayDay's favour (negative)?**
-- **D5 — Does quick entry require a stock count?** The spec says "normal purchase line".
-- **D6 — Is deleting an unused item a hard delete with a log entry?** The spec says "permanently deleted", which conflicts with the general rule to keep history.
-- **Note:** "pending offline entries" and "unsynchronized data" (§3, §15, §19) do not apply while v1 has no offline sync. The warning hooks stay in place.
+## Recorded decisions (all resolved by the owner)
+- **D1 — Price changes:** no price-change notification. Only the on-screen price difference is shown, highlighted at 5% or more.
+- **D2 — Credit balance:** when payments or returns exceed what DayDay owes, the balance reads "Credit in DayDay's favour", shows the amount, and is flagged for review. The ledger arithmetic and history are kept exactly as recorded.
+- **D3 — Duplicate purchases:** a purchase is flagged as a possible duplicate when the supplier and effective date match, and either the total matches or the items and quantities match. The existing purchase is shown for comparison and confirmation is required. Legitimate repeat deliveries are never blocked.
+- **D4 — Opening balances:** cannot be negative. This is checked on screen and on the server.
+- **D5 — Stock counts:** required on every purchase line, including quick entry. The count is never prefilled and never assumed to be zero.
+- **D6 — Unused items:** an item with no history can be permanently deleted, and the deletion is logged in the audit log. An item with history can never be deleted.
+- **Note:** "pending offline entries" and "unsynchronized data" (§3, §15, §19) have nothing to act on while v1 has no offline sync. The warning hooks stay in place.
+
+## Phase A readiness review
+**Blockers:** none found. Lovable Cloud provides sign-in with internal addresses and auto-confirm, admin account creation and password updates from secure server functions, account bans, the ability to delete a user's sessions, and recovery emails. Every security item below is marked "to be verified in Phase A" until a test proves it.
+
+| Capability | Status |
+|---|---|
+| Staff username login | Supported, to be verified by test |
+| Owner-created accounts, public sign-up off, one-time owner setup | Supported, to be verified |
+| Owner resets staff password, forced change at next login | Supported, to be verified |
+| Owner recovery by email | Supported, to be verified with a real inbox |
+| Disable account and revoke its sessions immediately | Supported, test 16 |
+| Lockout after 5 failures for 15 minutes | **Limitation (not a blocker):** the count covers sign-ins through the app. Someone calling the sign-in service directly could skip the counter. Safeguard to be tested: refuse a session to locked or disabled accounts when it is issued. That does not count failures made directly against the sign-in service. The complete fix needs a paid-plan feature, and that requires your approval. |
+| Sessions screen | **Limitation:** "last activity" means the last session refresh (about hourly), not every action |
+
+Phase A creates no supplier, item or transaction features and does not change the approved scope.
+
+**Recommendation: proceed with Phase A only** once you approve this plan.
 
 ## Requirements checklist (restored items marked)
 - §2 Atomic transactions, idempotency, form preservation (restored detail)
