@@ -1,90 +1,223 @@
-# DayDay — Implementation Plan
+# DayDay — Implementation Plan (revision 2)
 
-The uploaded specification is the authoritative requirements document. This plan sets the build order. It does not replace any requirement, and nothing below has been built yet.
+The uploaded specification is the authoritative requirements document. This plan only sets the build order. Every requirement in the spec stays in scope, whether or not this plan mentions it. Nothing has been built yet.
 
-## Decisions already made
-- **Login:** staff sign in with a username only. The app turns it into a private internal address (e.g. `ali@dayday.internal`). Only the owner has a real email, used for password recovery. Staff cannot recover their own password by email; the owner resets it for them, as the spec requires.
-- **Archives:** owner downloads backups manually from inside the app. No automatic Google Drive upload and no 04:00 schedule in v1. (This is a deliberate change to §19, made by the owner.)
-- **Credit balance:** when DayDay has paid more than it owes, the balance shows as a negative number with a review flag. It is never treated silently as an ordinary balance.
-- **Line-total override:** owner only, with a mandatory reason. Calculated total, overridden total, actor, time and reason are all kept.
+## Changes from revision 1
+1. **Google Drive archive restored.** The daily 04:00 Tunisia-time archive is back as a Phase E requirement. Revision 1 had dropped it.
+2. **Line-total override follows the spec.** Any user who enters a purchase line may override the total, with a required reason and an audit trail. Revision 1 had restricted this to the owner.
+3. **No price-change notification invented.** The 5% price highlight is shown on screen only. Revision 1 had added an owner notification for it. See open decision D1.
+4. **"Credit balance shown as negative, flagged" is no longer called an owner decision.** It is listed as a display choice for you to confirm (D2), within the spec's rule that an excess is never treated as an ordinary negative balance.
+5. **Offline form handling added.** The plan now explains exactly how form contents are kept and how saving works (see "Connectivity").
+6. **Login design checked in detail.** The plan now verifies each requirement and lists the real limitations (see "Login design check").
+7. **Assumptions moved out of the plan.** Former "defaults" are now listed as open decisions D1–D6 and will not be built until you answer.
+8. **Omissions from revision 1 restored.** Items revision 1 left out or reworded are now listed in the requirements checklist (marked "restored").
 
-## Phases and dependencies
+## Decision you made explicitly
+- **Staff login:** username only. The app turns it into a private internal address (e.g. `ali@dayday.internal`). The owner uses a real email for recovery.
+
+## Phases (unchanged order)
 
 ```text
-A Foundation ──> B Financial ledger ──> C Stock ──> D Controls/reports ──> E Backup/hardening
-                      │                                  ▲
-                      └── notifications & approvals (D) depend on B and C records
+A Foundation -> B Financial ledger -> C Stock -> D Controls/reports -> E Backup, archive, hardening
 ```
 
 ### Phase A — Foundation (recommended first milestone)
-- Lovable Cloud enabled: database, sign-in, file storage.
-- Database: profiles, a separate roles table (owner/staff), user status, language and theme preference, audit log table (insert-only, owner-read-only), failed-login tracking.
-- The full schema is designed and documented in this phase (§5), but tables are created phase by phase. Each table gets access rules for each role when it is created.
-- Sign-in with username and password. Lockout after 5 failed attempts for 15 minutes. Long sessions until logout. Forced password change after an owner reset.
-- Owner first-account setup (one owner only, no public sign-up). Owner recovery email and password-reset page.
-- Owner user management: create staff, set role, disable/enable, reset password. Disabling a user cuts off access right away, because every protected check confirms the account is still active.
-- Active sessions screen: user, device/browser, login time, last activity, revoke a session.
-- App shell: mobile-first layout, Tunisian Arabic (right-to-left), French, English, remembered per user. Light/dark follows the device, with a manual switch. Subtle yellow/red/black/white branding.
-- Separate owner and staff dashboards. Action buttons that later phases add are shown and clearly marked "Not yet available", never pretend to work.
-- Leave-page confirmation and the local form-draft saver (§2, §20), so later forms reuse them.
-- Tests: permissions 13–18 (as far as Phase A tables allow), lockout, disabled-user access, audit log cannot be edited (24).
-
-Why this is the smallest reliable base: every later feature depends on roles, server-side permission checks, audit logging, and the localized shell.
+- Lovable Cloud enabled.
+- Full schema designed and documented (§5). Phase A creates these tables:
+  - profiles
+  - separate roles table
+  - account status
+  - language and theme preferences
+  - audit log (insert-only)
+  - login attempts
+  - security events
+- Every later table is created in its own phase, with access rules for each role.
+- Sign-in, lockout, owner recovery, owner resets staff password, forced password change, long sessions, sessions screen with revoke, disabling accounts (see "Login design check").
+- No public sign-up. A one-time setup screen creates the first owner.
+- App shell:
+  - mobile-first
+  - Tunisian Arabic (right-to-left), French and English, remembered per user
+  - light/dark follows the device, with a manual switch
+  - subtle yellow/red/black/white branding
+- Separate owner and staff dashboards. Tiles from later phases are clearly marked "Not yet available". Nothing pretends to work.
+- Shared form tools: live and on-save checks, leave-page confirmation (Stay / Discard, no Save option), local form drafts, offline submit blocking, brief success message then return to the list.
+- Audit mechanism: recording, repeated-failure counter (3 failures in a row), and security events logged immediately.
+- Synthetic test data only.
+- Tests: 13–18 as far as these tables allow, 16, 17, 24, and lockout.
 
 ### Phase B — Financial ledger
-Suppliers (duplicate warning by name/phone, disable/reactivate rules, pending-purchase decision before disabling), catalogue items (fixed unit, active status, duplicate warning, rename/unit/delete restrictions), opening balance (one per supplier, excluded from spending), standard and quick-entry purchases, unit-price and quantity rounding on blur, previous price and difference, ≥5% price highlight, past-date / before-supplier-created / future-date rules, duplicate purchase and duplicate line detection with full comparison, stable transaction IDs, supplier payments (duplicate and overpayment warnings, earlier-than-last-payment warning), returns (implied price warning, excess-return flag), the server-side balance calculation and running ledger, owner payment allocation/reallocation, 48-hour correction rules with original values kept, attachments (JPG/PNG/PDF, 5 MB, photo compression, camera). Tests: accounting 1–12, corrections 19–23, duplicates 25–27.
+- **Suppliers:**
+  - name required, phone, optional address and notes
+  - duplicate warning by name or phone
+  - pending-approval status when staff create a possible duplicate during purchase entry
+  - disable/reactivate rules, including the decision on pending purchases and the outstanding-balance warning
+- **Items:**
+  - fixed unit
+  - duplicate warning
+  - edit name or unit only while unused
+  - unit locked once used
+  - owner can delete an unused item
+  - owner can bulk-edit
+  - recently and frequently purchased items
+- **Opening balance:** one per supplier, with an effective date. Counted in the balance, not in spending.
+- **Supplier-reported balance check:** recorded with the discrepancy. The ledger is never changed to match it.
+- **Purchases (standard and quick entry):**
+  - most-recent supplier preselected per staff member
+  - quantity always blank
+  - price blank in standard mode; prefilled in quick entry, with confirmation required
+  - previous price and difference shown
+  - 5% price highlight
+  - rounding on blur
+  - line-total override with reason (calculated total, overridden total, who, when and why are all kept)
+  - date rules: future blocked; older than 7 days warns; before supplier creation warns
+  - optional invoice/reference number, invoice date, notes, attachments
+  - unsaved lines can be removed
+  - duplicate purchase and duplicate line detection with full comparison
+  - stable transaction IDs
+- **Payments:**
+  - supplier field starts blank
+  - date warnings, including "earlier than the latest payment"
+  - duplicate warning
+  - overpayment warning showing the excess, with a review flag
+  - owner allocation and reallocation, partial and multiple per delivery
+- **Returns:**
+  - supplier field starts blank
+  - date warnings, including "earlier than the latest return"
+  - implied-price warning
+  - excess warning with a review flag
+  - no duplicate-return detector
+- **Balance and ledger:** server-side balance and running ledger on the supplier page. Each record keeps its effective date and its entry time.
+- **48-hour corrections** for purchases, payments and returns, with original values kept. The owner is notified of each correction; correction notifications are stored now and shown in the notification centre built in Phase D.
+- **Attachments** on purchases and payments:
+  - JPG, PNG or PDF, up to 5 MB
+  - camera or file picker
+  - photo compression
+  - changed only through corrections
+- **Purchase history:** basic search, advanced search and sorting.
+- **Payment history:** filters and sorting.
+- Tests: 1–12, 19–23, 25–27.
 
 ### Phase C — Operational stock
-Required stock count on each purchase line, standalone multi-item count sessions (partial, resumable, discardable before saving, finalized sessions cannot be deleted), snapshot corrections, item history (latest 10 plus search). Tests 30–34.
+- Required stock count on purchase lines. The previous count is not shown, and low or zero counts get no warning.
+- **Standalone count sessions:**
+  - partial, resumable, can be discarded before saving
+  - tracks counted versus remaining items
+  - no default zeros
+  - changes made before finalizing are logged
+  - summary shown after finalizing
+  - finalized sessions cannot be deleted
+- 48-hour snapshot corrections.
+- Item stock history: latest 10 plus basic search, no charts.
+- Owner dashboard shows the latest session.
+- Tests: 30–34.
 
 ### Phase D — Controls, reports, exports
-Notification centre and owner category settings. Approval queues: inactive-item exceptions (per line, bulk), purchase cancellations, item renames, duplicate-supplier approvals. Pending-line view logging. Audit log screen with filters. Repeated-failure logging (3 in a row). Owner reports (spending by date/item/supplier, comparisons with previous periods, price history, CSV/Excel). Global search and advanced filters. Activity history for the last 30 days. PDFs: purchase, supplier ledger (with the "All history" rule), stock session, item history. First-time staff walkthrough and help. Tests 28–29, 43.
+- **Notification centre:** category filters, mark one or all read. Owner category settings never affect recording.
+- **Approval queues:**
+  - inactive-item exceptions: one per line, bulk processing, a rejected line stays pending until cancelled or replaced
+  - cancellations, with a mandatory reason
+  - item renames: the owner can rename directly, and only staff who used the item in the last 7 days are notified
+  - duplicate suppliers: decided one at a time, matches not re-checked, optional reason
+- Staff dashboard shows a count of their own pending lines. Each view of a pending line is logged in the audit log.
+- **Audit log screen:** filters, compact list, detail view, no export.
+- **Owner reports:**
+  - spending by date, item and supplier
+  - daily, weekly and monthly totals, with % comparisons to the previous period
+  - price history
+  - option to inspect entry times
+  - CSV/Excel export
+- **Search and activity:** permission-aware global search, 5 recent activities, 30-day activity history.
+- **PDFs:**
+  - purchase
+  - supplier ledger, with the "All history" rule and the exact content rules in §14
+  - stock session
+  - item history, with a required date range and the "No snapshots found in this date range." message
+- First-time staff walkthrough and contextual help.
+- Tests: 28, 29, 43.
 
-### Phase E — Backup, recovery, hardening
-Manual full backup with progress and a record of who ran it and when. Downloadable unencrypted file with stable IDs and a format version. Three import modes with preview, duplicate checks and owner confirmation. Restore with preview, confirmation and a recovery audit trail. Retention of technical error logs for 30 days. Full permission, phone/desktop, language and connection-loss tests (35–42).
+### Phase E — Backup, archive, recovery, hardening
+- **Manual backup:**
+  - progress shown; who ran it and when is recorded
+  - unencrypted download with stable IDs, relationships and a format version
+- **Daily 04:00 Tunisia-time Google Drive archive** (see "Google Drive archive"):
+  - only transactions confirmed by the server
+  - tracks status
+  - one archive per day, no false success
+  - automatic retries, then an owner notification
+  - manual retry
+- **Import:** three modes (catalogue only; transactions with checks; transactions with balance reconciliation). Preview, duplicate and conflict warnings, owner confirmation.
+- **Restore:** preview, confirmation, recovery audit trail, duplicate protection.
+- Technical error logs kept for 30 days.
+- Full permission, phone/desktop, language and connection-loss tests: 35–42.
 
-## Requirements checklist (by spec section)
-- §2 Architecture, server-side rules, transactions, idempotency, form draft while offline — A/B
-- §3 Roles, lockout, recovery, reset, sessions, disable — A
-- §4 Languages, theme, dashboards, 5 recent activities, 30-day history, global search, walkthrough — A (shell) / D
-- §5 Data model, TND with 3 decimals, quantities with 3 decimals, fixed units — A/B/C
-- §6 Ledger formula, dates, opening balance, reported-balance check, disabled suppliers counted — B
-- §7 Catalogue rules — B (rename approval in D)
-- §8 Purchase entry — B (stock snapshot in C)
-- §9 Inactive-item exceptions — D
-- §10 History, corrections (B), cancellations and purchase PDF (D)
-- §11 Payments and allocation — B
-- §12 Returns — B
-- §13 Standalone stock — C (PDFs and notification in D)
-- §14 Supplier ledger screen (B), ledger PDF (D)
-- §15 Notifications and audit log screen — D (audit recording from A)
-- §16 Duplicate suppliers — B (approval queue in D)
-- §17 Attachments — B
-- §18 Reports and search — D
-- §19 Backups and import/restore — E
-- §20 Validation and leave confirmation — A/B
-- §22 Acceptance tests 1–43 — assigned per phase above
-- §23 Definition of done — checked after E
+## Connectivity (simplest reliable approach)
+- Each form keeps a draft in the device's local storage as the user types. The draft is tied to that form and to a transaction ID created when the form opens.
+- When the device is offline, an "Offline — your entries are kept" banner appears and the Save button is disabled.
+- Saving shows success only after the server confirms the save. If the network fails during a save, the form shows "Not saved — try again" and the draft is kept.
+- Retrying reuses the same transaction ID, so a save that reached the server is never recorded twice. If the server already has that ID, it returns the existing record.
+- After a confirmed save, the draft is deleted. Drafts never sync on their own and never count as recorded.
+- When the user signs out, or the account is disabled, drafts on that device are cleared.
 
-## Limitations of this setup
-- **Database backup retention of 365 days:** the app cannot control or guarantee Lovable Cloud's own backups. The safe alternative is the owner's regular manual downloads. Both will be labelled clearly.
-- **Google Drive daily archive:** not built, by your decision.
-- **Instant session revoke:** revoking stops the session from renewing. The app also blocks it at the next request by checking the account's status, so the cut-off is effectively immediate.
-- **Restore into a separate test environment (test 36):** requires a second project or a test copy. I will check this with synthetic data using a restore preview and report what could not be verified.
-- **Staff password recovery by email:** impossible with internal addresses. The owner resets staff passwords instead.
-- **Tunisian Arabic wording:** I will draft it. It needs review by a native speaker.
+## Login design check
+| Requirement | How | Verified feasible / limitation |
+|---|---|---|
+| Staff username login | Owner creates the account through a secure server action, using an internal address and auto-confirm | Feasible. Usernames must be unique and use simple characters. |
+| Owner recovery email | The owner's real email and a reset-password page | Feasible. It uses Lovable Cloud's built-in email, so no extra service. |
+| Owner resets staff password | Server action, owner only: sets a temporary password and a "must change" flag | Feasible. The app forces the password change before anything else. |
+| 5 failures → 15-minute lock | Sign-in goes through a server action that counts failures per username and refuses while locked | **Limitation:** someone with technical skill could skip the app and call the sign-in service directly. Those attempts would not be counted. The built-in protection against this (a "password attempt" hook) needs a paid plan. A partial free safeguard refuses access for locked or disabled accounts when a session is issued; I will confirm it works in Phase A. Built-in rate limits still apply. |
+| Disable account, revoke sessions immediately | Sign-in blocked on the account, all its sessions removed, and every data rule checks that the account is active and the session still exists | Feasible. Access stops at the next request. To be proven by test 16. |
+| Sessions screen and single revoke | Owner-only read of active sessions (device/browser, login time, last refresh) | **Limitation:** "last activity" shows when the session was last refreshed, not each individual click. |
+| Long sessions until logout | Automatic session refresh | Feasible. |
 
-## Contradictions and open points (to confirm later, defaults shown)
-1. **§2 and §3 mention "pending unsynchronized data" and "pending offline entries", but offline sync is excluded from v1.** Default: no offline queue, so these rules have nothing to act on.
-2. **"Sufficiently similar" duplicate purchase:** default is same supplier and date, plus either the same total or the same set of items and quantities. Confirm in Phase B.
-3. **Price-change notification:** default sends it to the owner when a finalized line changes price by 5% or more. Confirm in Phase D.
-4. **Opening balance in DayDay's favour:** default allows a negative opening balance, using the same sign rule as the ledger.
-5. **Quick entry and stock count:** default makes the stock count required in quick entry as well.
+## Google Drive archive
+- Uses the Lovable Google Drive connector, connected to a dedicated DayDay Google account. You will need to approve that connection when Phase E starts.
+- A daily schedule built into the database calls a protected server endpoint at 03:00 UTC (04:00 Tunis; Tunisia has no daylight saving time).
+- No paid service is expected. Limits: the Google account's free 15 GB of storage, and checking in Phase E that scheduled jobs are available on the current Cloud plan.
+- If either is not available, I will tell you before building, and manual download remains the fallback.
+
+## Hosting limitations
+- **365-day database backup retention:** depends on the Lovable Cloud plan. The app cannot guarantee it. App backups and archives are labelled separately from the hosting provider's backups.
+- **Test 36 (restore into a separate environment):** needs a second test project. Otherwise it is reported as not verified.
+- **Staff email recovery:** not possible with internal addresses. The owner resets staff passwords instead, as the spec intends.
+- **Tunisian Arabic wording:** drafted by me; needs review by a native speaker.
+
+## Open decisions (not built until answered)
+- **D1 — §15 lists "Price changes" as a notification category, but no rule says when it fires.** Should a price change create a notification, and for whom?
+- **D2 — How should an excess payment or return show in the balance?** Options: negative with a flag, or a "credit" label. Either way it is flagged for review.
+- **D3 — What counts as a "sufficiently similar" duplicate purchase?** Proposed: same supplier and date, plus the same total or the same items and quantities.
+- **D4 — Can an opening balance be in DayDay's favour (negative)?**
+- **D5 — Does quick entry require a stock count?** The spec says "normal purchase line".
+- **D6 — Is deleting an unused item a hard delete with a log entry?** The spec says "permanently deleted", which conflicts with the general rule to keep history.
+- **Note:** "pending offline entries" and "unsynchronized data" (§3, §15, §19) do not apply while v1 has no offline sync. The warning hooks stay in place.
+
+## Requirements checklist (restored items marked)
+- §2 Atomic transactions, idempotency, form preservation (restored detail)
+- §3 All auth items, sessions screen, disable
+- §4 Dashboards, 5 recent activities, 30-day history, global search, walkthrough
+- §5 Every listed entity; TND numeric with 3 decimals; quantities with 3 decimals; integer-only units where appropriate (restored)
+- §6 Ledger formula, effective date vs entry time, no future dates, opening balance, reported-balance check, disabled suppliers counted
+- §7 Catalogue rules, including bulk edit (restored) and owner direct rename with notification to recent users (restored)
+- §8 All purchase rules, including invoice date (restored) and quick-entry price confirmation (restored)
+- §9 Inactive-item exceptions, all bullets
+- §10 History searches and sorting, purchase PDF, cancellations, 48-hour corrections
+- §11 Payments, including the "earlier than latest payment" warning and allocation rules
+- §12 Returns, all bullets
+- §13 Stock sessions and PDFs, including the exact PDF content rules (restored)
+- §14 Ledger screen and PDF content rules (restored in full)
+- §15 Notification categories, owner settings, audit rules including logging pending-line views (restored) and 30-day/indefinite retention (restored)
+- §16 Duplicate-supplier approval flow, disabling with pending purchases
+- §17 Attachments
+- §18 Reports and search
+- §19 Daily Google Drive archive (restored), manual backup, import modes, restore
+- §20 Validation, leave confirmation, success message
+- §21 After each phase: summary, migrations and access rules, tests, failures, checklist, known issues
+- §22 Tests 1–43, assigned above
+- §23 Definition of done
 
 ## Technical details
-- Stack: TanStack Start, Lovable Cloud (Postgres, Auth, Storage). Server functions use auth middleware. Postgres functions handle atomic money operations. Money is stored as `numeric(14,3)`.
-- Roles live in a `user_roles` table with a `has_role()` security-definer function. Every table has row-level security and explicit grants. The audit log is insert-only through triggers or functions, with no update or delete for any app role.
-- Ledger: one view or function that adds up finalized entries. A positive result means DayDay owes the supplier. Pending or cancelled rows are excluded by status.
-- Idempotency: the client generates a UUID per transaction, protected by a unique constraint.
-- Lockout: a `login_attempts` table checked by a server sign-in function. Sessions are read and revoked through admin-only functions.
-- Tests run with Vitest for calculations and permission checks, plus Playwright on phone and desktop screen sizes.
+- TanStack Start with Lovable Cloud. Postgres functions handle atomic money operations, with money stored as `numeric(14,3)`. The client generates a UUID per transaction, with a unique constraint.
+- `user_roles` table plus `has_role()`. Access rules on every table and storage bucket. The audit log is insert-only through security-definer functions and triggers.
+- Lockout: a `login_attempts` table plus a server sign-in function. A custom access-token hook is tested to refuse locked or disabled users.
+- Disabling: the account is banned through the admin API and its rows in `auth.sessions` are deleted. Data rules check `profiles.active` and that the JWT's `session_id` still exists.
+- Archive: `pg_cron` and `pg_net` call `/api/public/archive`, which checks a shared secret and uploads through the Google Drive connector gateway.
+- Tests: Vitest for the ledger and permissions, Playwright for phone and desktop screen sizes.
