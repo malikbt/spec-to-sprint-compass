@@ -14,16 +14,230 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      action_failures: {
+        Row: {
+          action: string
+          consecutive_failures: number
+          last_failed_at: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          consecutive_failures?: number
+          last_failed_at?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          consecutive_failures?: number
+          last_failed_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          after_data: Json | null
+          before_data: Json | null
+          category: string
+          entity_id: string | null
+          entity_type: string | null
+          id: number
+          metadata: Json | null
+          occurred_at: string
+          reason: string | null
+          summary: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          category: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: never
+          metadata?: Json | null
+          occurred_at?: string
+          reason?: string | null
+          summary: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          category?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: never
+          metadata?: Json | null
+          occurred_at?: string
+          reason?: string | null
+          summary?: string
+        }
+        Relationships: []
+      }
+      login_attempts: {
+        Row: {
+          consecutive_failures: number
+          last_failed_at: string | null
+          locked_until: string | null
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          consecutive_failures?: number
+          last_failed_at?: string | null
+          locked_until?: string | null
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          consecutive_failures?: number
+          last_failed_at?: string | null
+          locked_until?: string | null
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          disabled_at: string | null
+          disabled_by: string | null
+          display_name: string
+          id: string
+          is_active: boolean
+          language: string
+          must_change_password: boolean
+          theme: string
+          updated_at: string
+          username: string
+          walkthrough_completed: boolean
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          disabled_at?: string | null
+          disabled_by?: string | null
+          display_name: string
+          id: string
+          is_active?: boolean
+          language?: string
+          must_change_password?: boolean
+          theme?: string
+          updated_at?: string
+          username: string
+          walkthrough_completed?: boolean
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          disabled_at?: string | null
+          disabled_by?: string | null
+          display_name?: string
+          id?: string
+          is_active?: boolean
+          language?: string
+          must_change_password?: boolean
+          theme?: string
+          updated_at?: string
+          username?: string
+          walkthrough_completed?: boolean
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_active_session: { Args: never; Returns: boolean }
+      is_owner: { Args: never; Returns: boolean }
+      owner_list_sessions: {
+        Args: never
+        Returns: {
+          created_at: string
+          display_name: string
+          ip: string
+          last_refreshed_at: string
+          session_id: string
+          user_agent: string
+          user_id: string
+          username: string
+        }[]
+      }
+      owner_revoke_session: {
+        Args: { _session_id: string }
+        Returns: undefined
+      }
+      record_action_result: {
+        Args: { _action: string; _detail?: string; _success: boolean }
+        Returns: number
+      }
+      revoke_all_sessions: { Args: { _user_id: string }; Returns: number }
+      update_my_preferences: {
+        Args: {
+          _language?: string
+          _theme?: string
+          _walkthrough_completed?: boolean
+        }
+        Returns: undefined
+      }
+      write_audit: {
+        Args: {
+          _action: string
+          _actor: string
+          _after?: Json
+          _before?: Json
+          _category: string
+          _entity_id: string
+          _entity_type: string
+          _metadata?: Json
+          _reason?: string
+          _summary: string
+        }
+        Returns: number
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "owner" | "staff"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +364,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["owner", "staff"],
+    },
   },
 } as const
