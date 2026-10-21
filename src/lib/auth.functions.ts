@@ -125,7 +125,6 @@ export const signInWithUsername = createServerFn({ method: "POST" })
     }
 
     if (profile && !profile.is_active) {
-      await client.auth.admin; // no-op guard for type narrowing
       await supabaseAdmin.rpc("revoke_all_sessions", { _user_id: profile.id });
       return { ok: false, reason: "disabled" };
     }
