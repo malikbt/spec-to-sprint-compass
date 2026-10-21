@@ -49,7 +49,7 @@
   --color-warning: var(--warning);
   --color-brand-yellow: var(--brand-yellow);
   --color-brand-red: var(--brand-red);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--app-font);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -67,7 +67,7 @@
 
 :root {
   --radius: 0.75rem;
-  --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --app-font: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
   --background: oklch(0.985 0.004 90);
   --foreground: oklch(0.18 0.01 60);
   --card: oklch(1 0 0);
@@ -151,6 +151,6 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: var(--font-sans);
+    font-family: var(--app-font);
   }
 }
