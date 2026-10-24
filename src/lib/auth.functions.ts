@@ -141,8 +141,16 @@ export const changeOwnPassword = createServerFn({ method: "POST" })
     await assertActive(context as unknown as SupabaseCtx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { audit } = await import("./auth.server");
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(context.userId, { password: data.newPassword });
-    if (error) throw new Error(error.message);
+    // Change the password as the user (keeps this session; the auth service ends the user's other sessions).
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const bearer = getRequest().headers.get("authorization") ?? "";
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+    const res = await fetch(`${process.env["SUPABASE_URL"]}/auth/v1/user`, {
+      method: "PUT",
+      headers: { apikey: key, Authorization: bearer, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: data.newPassword }),
+    });
+    if (!res.ok) throw new Error(`Password change failed [${res.status}]: ${await res.text()}`);
     await supabaseAdmin.from("profiles").update({ must_change_password: false, updated_at: new Date().toISOString() }).eq("id", context.userId);
     await audit({ actor: context.userId, category: "security", action: "password_changed", entityType: "user", entityId: context.userId, summary: "User changed their password" });
     return { ok: true };

@@ -49,7 +49,7 @@ function ResetPage() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (error) return toast.error(t("error"));
+    if (error) { toast.error(t("error")); return; }
     toast.success(t("passwordSaved"));
     navigate({ to: "/dashboard", replace: true });
   }
