@@ -25,7 +25,7 @@ function shortAgent(ua: string | null) {
 
 function currentSessionId(token?: string) {
   try {
-    return token ? (JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id as string) : null;
+    return token ? (JSON.parse(atob((token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/"))).session_id as string) : null;
   } catch {
     return null;
   }
@@ -47,7 +47,7 @@ function SessionsPage() {
 
   async function revoke(id: string) {
     const { error } = await supabase.rpc("owner_revoke_session", { _session_id: id });
-    if (error) return toast.error(t("error"));
+    if (error) { toast.error(t("error")); return; }
     toast.success(t("sessionRevoked"));
     qc.invalidateQueries({ queryKey: ["sessions"] });
   }

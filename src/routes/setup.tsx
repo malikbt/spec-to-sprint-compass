@@ -36,7 +36,7 @@ function SetupPage() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    status().then((s) => s.ownerExists && navigate({ to: "/login", replace: true }));
+    status().then((s) => { if (s.ownerExists) void navigate({ to: "/login", replace: true }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -17,7 +17,7 @@ function SettingsPage() {
 
   async function save(patch: { _language?: Lang; _theme?: ThemePref }) {
     const { error } = await supabase.rpc("update_my_preferences", patch);
-    if (error) return toast.error(t("error"));
+    if (error) { toast.error(t("error")); return; }
     await qc.invalidateQueries({ queryKey: ["me"] });
     toast.success(t("saved"));
   }
