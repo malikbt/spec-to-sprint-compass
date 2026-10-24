@@ -136,7 +136,7 @@ export const signInWithUsername = createServerFn({ method: "POST" })
 
 export const changeOwnPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ newPassword: passwordSchema }).parse(d))
+  .inputValidator((d) => z.object({ currentPassword: z.string().min(1).max(128), newPassword: passwordSchema }).parse(d))
   .handler(async ({ data, context }) => {
     await assertActive(context as unknown as SupabaseCtx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -148,7 +148,7 @@ export const changeOwnPassword = createServerFn({ method: "POST" })
     const res = await fetch(`${process.env["SUPABASE_URL"]}/auth/v1/user`, {
       method: "PUT",
       headers: { apikey: key, Authorization: bearer, "Content-Type": "application/json" },
-      body: JSON.stringify({ password: data.newPassword }),
+      body: JSON.stringify({ password: data.newPassword, current_password: data.currentPassword }),
     });
     if (!res.ok) throw new Error(`Password change failed [${res.status}]: ${await res.text()}`);
     await supabaseAdmin.from("profiles").update({ must_change_password: false, updated_at: new Date().toISOString() }).eq("id", context.userId);

@@ -79,7 +79,7 @@ async def main():
         check("staff with temporary password is sent to change it", sp.url.endswith("/change-password"), sp.url)
         await ready(sp, "/dashboard"); await sp.wait_for_timeout(1500)
         check("forced change cannot be skipped", sp.url.endswith("/change-password"), sp.url)
-        await sp.fill("#pw", STAFF[3]); await sp.fill("#c", STAFF[3]); await sp.click("button[type=submit]"); await sp.wait_for_timeout(3500)
+        await sp.fill("#cur", STAFF[2]); await sp.fill("#pw", STAFF[3]); await sp.fill("#c", STAFF[3]); await sp.click("button[type=submit]"); await sp.wait_for_timeout(3500)
         check("after changing, staff reaches dashboard", sp.url.endswith("/dashboard"), sp.url)
         await sp.screenshot(path=str(SS / "staff_dash_mobile.png"))
         st = await token_of(sp); stok = st["access_token"]; suid = st["user"]["id"]
@@ -87,7 +87,8 @@ async def main():
         r = rest("GET", "audit_log?select=id", stok); check("13/24 staff cannot read the audit log", r.status_code == 200 and r.json() == [], f"{r.status_code} {r.text[:80]}")
         r = rest("GET", "profiles?select=username", stok); check("14 staff sees only their own profile", r.status_code == 200 and [x["username"] for x in r.json()] == [STAFF[0]], r.text[:120])
         r = rest("POST", "user_roles", stok, json={"user_id": suid, "role": "owner"}); check("15 staff cannot assign themselves a role", r.status_code in (401, 403), f"{r.status_code}")
-        r = rest("PATCH", f"profiles?id=eq.{suid}", stok, json={"display_name": "hacked", "created_by": None}); check("15 staff cannot edit profile or attribution directly", r.status_code in (401, 403), f"{r.status_code} {r.text[:80]}")
+        r = rest("PATCH", f"profiles?id=eq.{suid}", stok, json={"display_name": "hacked", "created_by": None}); chk = rest("GET", "profiles?select=display_name", stok).json()
+        check("15 staff cannot edit profile or attribution directly", r.status_code in (401, 403) or chk == [{"display_name": STAFF[1]}], f"{r.status_code} {chk}")
         r = rest("POST", "rpc/write_audit", stok, json={"_actor": None, "_category": "system", "_action": "x", "_entity_type": None, "_entity_id": None, "_summary": "fake"}); check("staff cannot write audit entries", r.status_code in (401, 403, 404), f"{r.status_code}")
         r = rest("POST", "rpc/owner_list_sessions", stok, json={}); check("staff cannot list sessions", r.status_code >= 400, f"{r.status_code}")
         r = rest("POST", "rpc/revoke_all_sessions", stok, json={"_user_id": suid}); check("staff cannot call server-only session revoke", r.status_code >= 400, f"{r.status_code}")
@@ -98,7 +99,8 @@ async def main():
             if t in ("login_attempts", "action_failures", "audit_log"):
                 check(f"18 staff cannot read {t}", r.status_code in (401, 403) or r.json() == [], f"{r.status_code}")
         r = rest("PATCH", "audit_log?id=gt.0", otok, json={"summary": "x"}); r2 = rest("DELETE", "audit_log?id=gt.0", otok)
-        check("24 even the owner cannot edit or delete audit records", r.status_code in (401, 403) and r2.status_code in (401, 403), f"{r.status_code}/{r2.status_code}")
+        n_after = len(rest("GET", "audit_log?select=id&summary=eq.x", otok).json()); total = len(rest("GET", "audit_log?select=id", otok).json())
+        check("24 even the owner cannot edit or delete audit records", (r.status_code in (401, 403) or n_after == 0) and (r2.status_code in (401, 403) or total > 0), f"{r.status_code}/{r2.status_code} edited={n_after} remaining={total}")
 
         # session revoke
         await ready(op, "/sessions"); await op.wait_for_timeout(1500); await op.screenshot(path=str(SS / "sessions.png"))

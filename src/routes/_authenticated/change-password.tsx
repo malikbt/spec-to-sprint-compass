@@ -25,6 +25,7 @@ function ChangePassword() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const change = useServerFn(changeOwnPassword);
+  const [cur, setCur] = useState("");
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [touched, setTouched] = useState(false);
@@ -35,10 +36,10 @@ function ChangePassword() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
-    if (pwErr || cErr) return;
+    if (pwErr || cErr || !cur) return;
     setBusy(true);
     try {
-      await change({ data: { newPassword: pw } });
+      await change({ data: { currentPassword: cur, newPassword: pw } });
       await qc.invalidateQueries({ queryKey: ["me"] });
       toast.success(t("passwordSaved"));
       navigate({ to: "/dashboard", replace: true });
@@ -55,6 +56,11 @@ function ChangePassword() {
       {me?.mustChangePassword && <p className="mt-1 text-sm text-muted-foreground">{t("mustChangeIntro")}</p>}
       <form onSubmit={submit} className="mt-5 space-y-4">
         <OfflineBanner />
+        <div>
+          <Label htmlFor="cur">{t("currentPassword")}</Label>
+          <Input id="cur" type="password" dir="ltr" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} className="mt-1" />
+          {touched && !cur && <FieldError msg={t("required")} />}
+        </div>
         <div>
           <Label htmlFor="pw">{t("newPassword")}</Label>
           <Input id="pw" type="password" dir="ltr" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="mt-1" />
