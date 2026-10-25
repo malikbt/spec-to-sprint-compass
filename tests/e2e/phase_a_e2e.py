@@ -79,8 +79,9 @@ async def main():
         check("staff with temporary password is sent to change it", sp.url.endswith("/change-password"), sp.url)
         await ready(sp, "/dashboard"); await sp.wait_for_timeout(1500)
         check("forced change cannot be skipped", sp.url.endswith("/change-password"), sp.url)
-        await sp.fill("#cur", STAFF[2]); await sp.fill("#pw", STAFF[3]); await sp.fill("#c", STAFF[3]); await sp.click("button[type=submit]"); await sp.wait_for_timeout(6000)
-        check("after changing, staff reaches dashboard", sp.url.endswith("/dashboard"), sp.url)
+        await sp.fill("#cur", STAFF[2]); await sp.fill("#pw", STAFF[3]); await sp.fill("#c", STAFF[3]); await sp.click("button[type=submit]"); await sp.wait_for_timeout(2500)
+        check("after changing, staff reaches dashboard", sp.url.endswith("/dashboard"), sp.url + " " + str(await sp.locator("[data-sonner-toast]").all_inner_texts()))
+        await sp.screenshot(path=str(SS / "after_change.png"))
         await sp.screenshot(path=str(SS / "staff_dash_mobile.png"))
         st = await token_of(sp); stok = st["access_token"]; suid = st["user"]["id"]
 
