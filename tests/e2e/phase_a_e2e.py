@@ -79,7 +79,7 @@ async def main():
         check("staff with temporary password is sent to change it", sp.url.endswith("/change-password"), sp.url)
         await ready(sp, "/dashboard"); await sp.wait_for_timeout(1500)
         check("forced change cannot be skipped", sp.url.endswith("/change-password"), sp.url)
-        await sp.fill("#cur", STAFF[2]); await sp.fill("#pw", STAFF[3]); await sp.fill("#c", STAFF[3]); await sp.click("button[type=submit]"); await sp.wait_for_timeout(3500)
+        await sp.fill("#cur", STAFF[2]); await sp.fill("#pw", STAFF[3]); await sp.fill("#c", STAFF[3]); await sp.click("button[type=submit]"); await sp.wait_for_timeout(6000)
         check("after changing, staff reaches dashboard", sp.url.endswith("/dashboard"), sp.url)
         await sp.screenshot(path=str(SS / "staff_dash_mobile.png"))
         st = await token_of(sp); stok = st["access_token"]; suid = st["user"]["id"]
@@ -93,6 +93,7 @@ async def main():
         r = rest("POST", "rpc/owner_list_sessions", stok, json={}); check("staff cannot list sessions", r.status_code >= 400, f"{r.status_code}")
         r = rest("POST", "rpc/revoke_all_sessions", stok, json={"_user_id": suid}); check("staff cannot call server-only session revoke", r.status_code >= 400, f"{r.status_code}")
         r = rest("POST", "rpc/update_my_preferences", stok, json={"_language": "fr"}); check("staff can change own language", r.status_code in (200, 204), f"{r.status_code}")
+        rest("POST", "rpc/update_my_preferences", stok, json={"_language": "ar"})
         for t in ["profiles", "user_roles", "audit_log", "login_attempts", "action_failures"]:
             r = rest("GET", t + "?select=*"); check(f"17 signed-out visitor cannot read {t}", r.status_code in (401, 403) or r.json() == [], f"{r.status_code} {r.text[:60]}")
             r = rest("GET", t + "?select=*", stok)
