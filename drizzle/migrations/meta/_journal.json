@@ -8,6 +8,13 @@
       "when": 1792511554715,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792896955056,
+      "tag": "0001_tighten_phase_a_grants",
+      "breakpoints": true
     }
   ]
 }
