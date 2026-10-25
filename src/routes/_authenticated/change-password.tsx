@@ -40,7 +40,8 @@ function ChangePassword() {
     setBusy(true);
     try {
       await change({ data: { currentPassword: cur, newPassword: pw } });
-      await qc.invalidateQueries({ queryKey: ["me"] });
+      qc.setQueriesData<{ mustChangePassword: boolean } | null>({ queryKey: ["me"] }, (old) => (old ? { ...old, mustChangePassword: false } : old));
+      void qc.invalidateQueries({ queryKey: ["me"] });
       toast.success(t("passwordSaved"));
       navigate({ to: "/dashboard", replace: true });
     } catch {
