@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +30,11 @@ function ChangePassword() {
   const [confirm, setConfirm] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  // Leave only once the refreshed account status is committed, so the forced-change guard does not bounce back.
+  useEffect(() => {
+    if (done && me && !me.mustChangePassword) navigate({ to: "/dashboard", replace: true });
+  }, [done, me, navigate]);
   const pwErr = !isValidPassword(pw) ? t("passwordRule") : null;
   const cErr = pw !== confirm ? t("passwordsDiffer") : null;
 
@@ -43,7 +48,7 @@ function ChangePassword() {
       await qc.cancelQueries({ queryKey: ["me"] });
       await qc.refetchQueries({ queryKey: ["me"] });
       toast.success(t("passwordSaved"));
-      navigate({ to: "/dashboard", replace: true });
+      setDone(true);
     } catch {
       toast.error(t("error"));
     } finally {
