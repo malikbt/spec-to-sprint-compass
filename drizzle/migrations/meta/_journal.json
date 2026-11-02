@@ -15,6 +15,13 @@
       "when": 1792896955056,
       "tag": "0001_tighten_phase_a_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793586499303,
+      "tag": "0002_phase_b_financial_ledger",
+      "breakpoints": true
     }
   ]
 }
