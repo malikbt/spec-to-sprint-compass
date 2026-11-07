@@ -294,6 +294,8 @@ def cleanup():
 
 try:
     main()
+except Exception as ex:
+    import traceback; traceback.print_exc(); check("test run completed without crashing", False, str(ex))
 finally:
     cleanup()
     left = admin("GET", "/rest/v1/profiles?username=like.qb*&select=id").json()
