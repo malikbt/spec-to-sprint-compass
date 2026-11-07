@@ -58,9 +58,13 @@ def bal(tok, sid): return float(ok(rpc(tok, "supplier_balance", _sid=sid)))
 def main():
     owners = admin("GET", "/rest/v1/user_roles?role=eq.owner&select=user_id").json()
     if owners:
-        s = json.load(open(os.path.expanduser("~/.cache/lovable-auth/session.json")))
-        o_id, OW = owners[0]["user_id"], s["session"]["access_token"]
-        assert s["session"]["user"]["id"] == o_id, "minted session is not the owner"
+        # A real owner session (no email is sent, password untouched); signed out again in cleanup.
+        o_id = owners[0]["user_id"]
+        email = admin("GET", f"/auth/v1/admin/users/{o_id}").json()["email"]
+        link = admin("POST", "/auth/v1/admin/generate_link", json={"type": "magiclink", "email": email}).json()
+        th = link.get("hashed_token") or link.get("properties", {}).get("hashed_token")
+        v = requests.post(SB + "/auth/v1/verify", headers={"apikey": KEY}, json={"type": "magiclink", "token_hash": th}).json()
+        OW = v["access_token"]; TRACK["owner_token"] = OW
     else:
         o_id, OW = mkuser("qbowner", "owner")
     TRACK["owner"] = o_id
@@ -291,6 +295,8 @@ def cleanup():
         if r.status_code >= 300: print("cleanup error", path.split("?")[0], r.text[:200])
     for uid in created_users:
         admin("DELETE", f"/auth/v1/admin/users/{uid}")
+    if TRACK.get("owner_token"):
+        requests.post(SB + "/auth/v1/logout?scope=local", headers={"apikey": KEY, "Authorization": "Bearer " + TRACK["owner_token"]})
 
 try:
     main()
