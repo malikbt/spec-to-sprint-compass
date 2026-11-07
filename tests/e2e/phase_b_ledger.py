@@ -1,10 +1,11 @@
 """DayDay Phase B ledger / permission tests (server-side, through the real database API).
 
-Creates SYNTHETIC accounts (qbowner, qbstaff, qbstaff2) and data, runs the checks, then deletes everything it created.
-Requires a database with NO owner yet (same rule as Phase A). Audit entries remain (append-only by design).
+Creates SYNTHETIC staff accounts (qbstaff, qbstaff2) and "QB ..." data, runs the checks, then deletes every record it created.
+Owner: if an owner exists, uses a session minted with `lovable auth-session --json` (~/.cache/lovable-auth/session.json);
+otherwise creates a synthetic owner (qbowner). Audit entries remain (append-only by design) and are prefixed "QB".
 Usage: python3 tests/e2e/phase_b_ledger.py
 """
-import os, sys, uuid, datetime, requests
+import os, sys, uuid, json, datetime, requests
 
 SB = os.environ["SUPABASE_URL"]; KEY = os.environ["SUPABASE_PUBLISHABLE_KEY"]; SR = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 R = []
@@ -55,9 +56,14 @@ def save(tok, fn, p, ack=None):
 def bal(tok, sid): return float(ok(rpc(tok, "supplier_balance", _sid=sid)))
 
 def main():
-    if admin("GET", "/rest/v1/user_roles?role=eq.owner&select=id").json():
-        print("ABORT: an owner exists; this test needs an empty database."); sys.exit(2)
-    o_id, OW = mkuser("qbowner", "owner")
+    owners = admin("GET", "/rest/v1/user_roles?role=eq.owner&select=user_id").json()
+    if owners:
+        s = json.load(open(os.path.expanduser("~/.cache/lovable-auth/session.json")))
+        o_id, OW = owners[0]["user_id"], s["session"]["access_token"]
+        assert s["session"]["user"]["id"] == o_id, "minted session is not the owner"
+    else:
+        o_id, OW = mkuser("qbowner", "owner")
+    TRACK["owner"] = o_id
     s_id, ST = mkuser("qbstaff", "staff")
     s2_id, ST2 = mkuser("qbstaff2", "staff")
 
@@ -254,16 +260,35 @@ def main():
     e = err(rpc(ST2, "create_payment", _p={"id": U(), "supplier_id": psup, "amount": "1", "effective_date": D()}, _ack=[]))
     check("T16 disabled user's live session cannot record transactions", "not_allowed" in e, e)
 
+TRACK = {}
+
 def cleanup():
+    """Deletes only records belonging to suppliers/items created by the synthetic staff accounts (never the owner's real data)."""
     ids = ",".join(created_users)
     if not ids: return
-    f = f"in.({ids})"
-    for path in [f"/rest/v1/notifications?recipient_id={f}", f"/rest/v1/payment_allocations?created_by={f}", f"/rest/v1/corrections?corrected_by={f}",
-                 f"/rest/v1/cancellation_requests?requested_by={f}", f"/rest/v1/attachments?uploaded_by={f}", f"/rest/v1/purchase_lines?created_by={f}",
-                 f"/rest/v1/purchases?created_by={f}", f"/rest/v1/payments?created_by={f}", f"/rest/v1/supplier_returns?created_by={f}",
-                 f"/rest/v1/balance_verifications?created_by={f}", f"/rest/v1/opening_balances?created_by={f}", f"/rest/v1/items?created_by={f}",
-                 f"/rest/v1/suppliers?created_by={f}"]:
-        admin("DELETE", path)
+    sel = lambda path: [x["id"] for x in admin("GET", path).json()]
+    inn = lambda xs: "in.(" + ",".join(xs) + ")"
+    sups = sel(f"/rest/v1/suppliers?created_by=in.({ids})&select=id")
+    items = sel(f"/rest/v1/items?created_by=in.({ids})&select=id")
+    purch = sel(f"/rest/v1/purchases?supplier_id={inn(sups)}&select=id") if sups else []
+    pays = sel(f"/rest/v1/payments?supplier_id={inn(sups)}&select=id") if sups else []
+    rets = sel(f"/rest/v1/supplier_returns?supplier_id={inn(sups)}&select=id") if sups else []
+    obs = sel(f"/rest/v1/opening_balances?supplier_id={inn(sups)}&select=id") if sups else []
+    ents = sups + items + purch + pays + rets + obs
+    steps = []
+    if ents: steps += [f"/rest/v1/notifications?entity_id={inn(ents)}", f"/rest/v1/corrections?entity_id={inn(ents)}"]
+    steps.append(f"/rest/v1/notifications?recipient_id=in.({ids})")
+    if pays: steps.append(f"/rest/v1/payment_allocations?payment_id={inn(pays)}")
+    if purch: steps += [f"/rest/v1/cancellation_requests?purchase_id={inn(purch)}", f"/rest/v1/purchase_lines?purchase_id={inn(purch)}"]
+    if ents: steps.append(f"/rest/v1/attachments?entity_id={inn(ents)}")
+    if sups: steps += [f"/rest/v1/purchases?supplier_id={inn(sups)}", f"/rest/v1/payments?supplier_id={inn(sups)}",
+                       f"/rest/v1/supplier_returns?supplier_id={inn(sups)}", f"/rest/v1/balance_verifications?supplier_id={inn(sups)}",
+                       f"/rest/v1/opening_balances?supplier_id={inn(sups)}"]
+    if items: steps.append(f"/rest/v1/items?id={inn(items)}")
+    if sups: steps.append(f"/rest/v1/suppliers?id={inn(sups)}")
+    for path in steps:
+        r = admin("DELETE", path)
+        if r.status_code >= 300: print("cleanup error", path.split("?")[0], r.text[:200])
     for uid in created_users:
         admin("DELETE", f"/auth/v1/admin/users/{uid}")
 
@@ -271,7 +296,8 @@ try:
     main()
 finally:
     cleanup()
-    left = admin("GET", "/rest/v1/user_roles?select=id").json()
-    print(f"cleanup: remaining role rows = {len(left)}")
+    left = admin("GET", "/rest/v1/profiles?username=like.qb*&select=id").json()
+    leftsup = admin("GET", "/rest/v1/suppliers?name=ilike.qb*&select=id").json()
+    print(f"cleanup: synthetic accounts left = {len(left)}, QB suppliers left = {len(leftsup)}")
     p = sum(1 for _, x in R if x); print(f"\n{p} passed, {len(R) - p} failed")
     sys.exit(0 if p == len(R) else 1)
