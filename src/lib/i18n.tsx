@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { ledgerAr, ledgerEn, ledgerFr } from "./i18n-ledger";
 
 export type Lang = "ar" | "fr" | "en";
 export const LANGS: { code: Lang; label: string }[] = [
@@ -9,6 +10,7 @@ export const LANGS: { code: Lang; label: string }[] = [
 
 // Tunisian Arabic strings are drafts and need review by a native speaker.
 const en = {
+  ...ledgerEn,
   appName: "DayDay",
   tagline: "Suppliers, purchases and stock",
   username: "Username",
@@ -113,6 +115,7 @@ const en = {
 export type Dict = typeof en;
 
 const fr: Dict = {
+  ...ledgerFr,
   appName: "DayDay",
   tagline: "Fournisseurs, achats et stock",
   username: "Nom d'utilisateur",
@@ -216,6 +219,7 @@ const fr: Dict = {
 };
 
 const ar: Dict = {
+  ...ledgerAr,
   appName: "داي داي",
   tagline: "الفورنيسورات، الشراءات والستوك",
   username: "اسم المستعمل",
