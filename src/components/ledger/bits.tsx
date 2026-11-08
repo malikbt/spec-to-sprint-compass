@@ -2,16 +2,14 @@ import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/form-tools";
-import { useI18n, type Dict } from "@/lib/i18n";
+import { __dicts, useI18n, type Dict } from "@/lib/i18n";
 import { money, normalizeNumber } from "@/lib/ledger";
 
 /** Translate a key that may not exist (server codes, units, statuses). */
 export function useTk() {
   const { t } = useI18n();
   return (key: string, vars?: Record<string, string>, fallback: keyof Dict = "notSavedRetry") => {
-    const k = key as keyof Dict;
-    const out = t(k, vars);
-    return out === undefined || out === key ? t(fallback, vars) : out;
+    return key in __dicts.en ? t(key as keyof Dict, vars) : t(fallback, vars);
   };
 }
 
