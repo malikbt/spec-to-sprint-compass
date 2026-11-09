@@ -88,7 +88,7 @@ export function SupplierDialog({ initialName = "", context, onClose, onCreated }
     if (errs.name || errs.phone) return;
     save.run((ack) => callLedger<SaveResult>("create_supplier", { _p: { ...v, context }, _ack: ack }), (r) => {
       if (r.status !== "saved") return;
-      toast.success(r.supplier_status === "pending" ? t("pendingSupplierNote") : t("savedOk"));
+      toast.success(r["supplier_status"] === "pending" ? t("pendingSupplierNote") : t("savedOk"));
       onCreated(v.id);
     });
   }
