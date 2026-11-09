@@ -19,7 +19,7 @@ export function Field({ label, error, children, hint, htmlFor }: { label: string
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      <FieldError msg={error} />
+      <FieldError msg={error ?? null} />
     </div>
   );
 }
@@ -37,7 +37,7 @@ export function NumField({ id, value, onChange, integer, placeholder, invalid, a
       placeholder={placeholder}
       aria-invalid={invalid || undefined}
       onChange={(e) => onChange(e.target.value.replace(/[^\d.,-]/g, ""))}
-      onBlur={(e) => onChange(normalizeNumber(e.target.value, { integer }))}
+      onBlur={(e) => onChange(normalizeNumber(e.target.value, { integer: !!integer }))}
       className="tabular-nums"
     />
   );

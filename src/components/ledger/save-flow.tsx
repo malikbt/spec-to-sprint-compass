@@ -107,22 +107,22 @@ function WarningBody({ w, tk }: { w: Warning; tk: ReturnType<typeof useTk> }) {
   const s = (v: unknown) => String(v ?? "");
   switch (w.code) {
     case "before_supplier_created":
-      return <p>{tk("w_before_supplier_created", { date: s(w.supplier_created) })}</p>;
+      return <p>{tk("w_before_supplier_created", { date: s(w["supplier_created"]) })}</p>;
     case "before_latest_payment":
     case "before_latest_return":
-      return <p>{tk(`w_${w.code}`, { date: s(w.latest_date) })}</p>;
+      return <p>{tk(`w_${w.code}`, { date: s(w["latest_date"]) })}</p>;
     case "overpayment":
     case "excess_return":
-      return <p>{tk(`w_${w.code}`, { balance: money(w.balance as number) + " TND", excess: money(w.excess as number) + " TND" })}</p>;
+      return <p>{tk(`w_${w.code}`, { balance: money(w["balance"] as number) + " TND", excess: money(w["excess"] as number) + " TND" })}</p>;
     case "outstanding_balance":
-      return <p>{tk("w_outstanding_balance", { balance: money(w.balance as number) + " TND" })}</p>;
+      return <p>{tk("w_outstanding_balance", { balance: money(w["balance"] as number) + " TND" })}</p>;
     case "implied_price":
-      return <p>{tk("w_implied_price", { implied: money(w.implied as number), last: money(w.last_price as number) })}</p>;
+      return <p>{tk("w_implied_price", { implied: money(w["implied"] as number), last: money(w["last_price"] as number) })}</p>;
     case "duplicate_purchase":
       return (
         <div className="space-y-2">
           <p className="font-medium">{tk("w_duplicate_purchase")}</p>
-          {(w.matches as PurchaseMatch[]).map((m) => (
+          {(w["matches"] as PurchaseMatch[]).map((m) => (
             <div key={m.id} className="rounded border bg-card p-2">
               <div className="flex flex-wrap justify-between gap-2">
                 <span>{m.effective_date} · {m.supplier_name}{m.invoice_ref ? ` · #${m.invoice_ref}` : ""}</span>
@@ -142,7 +142,7 @@ function WarningBody({ w, tk }: { w: Warning; tk: ReturnType<typeof useTk> }) {
       return (
         <div className="space-y-1">
           <p className="font-medium">{tk("w_duplicate_line")}</p>
-          {(w.matches as (Line & { effective_date: string; invoice_ref: string | null; creator_name: string })[]).map((l, i) => (
+          {(w["matches"] as (Line & { effective_date: string; invoice_ref: string | null; creator_name: string })[]).map((l, i) => (
             <p key={i} className="text-xs">{l.effective_date} · {l.item_name}: {money(l.quantity)} {tk(`unit_${l.unit}`, undefined, "unit")} × {money(l.unit_price)} = {money(l.line_total)} TND{l.invoice_ref ? ` · #${l.invoice_ref}` : ""} · {l.creator_name}</p>
           ))}
         </div>
@@ -151,7 +151,7 @@ function WarningBody({ w, tk }: { w: Warning; tk: ReturnType<typeof useTk> }) {
       return (
         <div className="space-y-1">
           <p className="font-medium">{tk("w_duplicate_payment")}</p>
-          {(w.matches as { id: string; effective_date: string; supplier_name: string; amount: number; reference: string | null; notes: string | null; creator_name: string; created_at: string }[]).map((p) => (
+          {(w["matches"] as { id: string; effective_date: string; supplier_name: string; amount: number; reference: string | null; notes: string | null; creator_name: string; created_at: string }[]).map((p) => (
             <p key={p.id} className="text-xs">{p.effective_date} · {p.supplier_name} · <b>{money(p.amount)} TND</b>{p.reference ? ` · ${p.reference}` : ""}{p.notes ? ` · ${p.notes}` : ""} · {p.creator_name} · {new Date(p.created_at).toLocaleString()}</p>
           ))}
         </div>
@@ -160,7 +160,7 @@ function WarningBody({ w, tk }: { w: Warning; tk: ReturnType<typeof useTk> }) {
       return (
         <div className="space-y-1">
           <p className="font-medium">{tk("w_duplicate_supplier")}</p>
-          {(w.matches as { id: string; name: string; phone: string; status: string; match: string }[]).map((m) => (
+          {(w["matches"] as { id: string; name: string; phone: string; status: string; match: string }[]).map((m) => (
             <p key={m.id} className="text-xs">{m.name} · {m.phone} · {tk(`st_${m.status}`, undefined, "status")} ({tk(m.match === "name" ? "matchName" : "matchPhone")})</p>
           ))}
         </div>
@@ -169,7 +169,7 @@ function WarningBody({ w, tk }: { w: Warning; tk: ReturnType<typeof useTk> }) {
       return (
         <div className="space-y-1">
           <p className="font-medium">{tk("w_duplicate_item")}</p>
-          {(w.matches as { id: string; name: string; unit: string; is_active: boolean }[]).map((m) => (
+          {(w["matches"] as { id: string; name: string; unit: string; is_active: boolean }[]).map((m) => (
             <p key={m.id} className="text-xs">{m.name} · {tk(`unit_${m.unit}`, undefined, "unit")}{m.is_active ? "" : ` · ${tk("inactive")}`}</p>
           ))}
         </div>
