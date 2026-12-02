@@ -82,7 +82,7 @@ export function SupplierDialog({ initialName = "", context, onClose, onCreated }
   const [v, setV] = useState({ id: newId(), name: initialName, phone: "", address: "", notes: "" });
   const [tried, setTried] = useState(false);
   const save = useLedgerSave("supplier.create");
-  const errs = { name: !v.name.trim() ? t("required") : null, phone: v.phone.replace(/\D/g, "").length < 8 ? t("err_phone_invalid") : null };
+  const errs = { name: !v.name.trim() ? t("required") : null, phone: !!v.phone.trim() && (v.phone.replace(/\D/g, "").length < 8 || v.phone.replace(/\D/g, "").length > 15) ? t("err_phone_invalid") : null };
   function submit() {
     setTried(true);
     if (errs.name || errs.phone) return;
@@ -199,7 +199,7 @@ export function ItemDialog({ initialName = "", item, hasHistory, onClose, onSave
     save.run((ack) => callLedger<SaveResult>(fn, { _p: v, _ack: ack }), (r) => {
       if (r.status !== "saved") return;
       toast.success(t("savedOk"));
-      onSaved({ id: v.id, name: v.name.trim(), unit: v.unit, is_active: item?.is_active ?? true, created_at: item?.created_at ?? new Date().toISOString(), created_by: item?.created_by ?? me!.id });
+      onSaved({ id: v.id, name: v.name.trim(), unit: v.unit, is_active: item?.is_active ?? true, created_at: item?.created_at ?? new Date().toISOString(), created_by: item?.created_by ?? me?.id ?? "" });
     });
   }
   return (

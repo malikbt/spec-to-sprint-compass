@@ -20,7 +20,10 @@ async function compressImage(file: File): Promise<File> {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bmp.width * scale);
   canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return file;
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
   for (const q of [0.85, 0.75, 0.65, 0.55]) {
     const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, "image/jpeg", q));
     if (blob && blob.size <= MAX) return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
@@ -108,9 +111,9 @@ export function AttachmentList({ rows, removable, removed, onToggle }: { rows: A
         const gone = !!a.superseded_at || removed?.includes(a.id);
         return (
           <li key={a.id} className="flex items-center justify-between gap-2 rounded border px-2 py-1">
-            <button type="button" className={`truncate text-start underline-offset-2 hover:underline ${gone ? "text-muted-foreground line-through" : ""}`} onClick={() => open(a.storage_path)}>
+            <Button variant="link" type="button" className={`min-w-0 truncate text-start ${gone ? "text-muted-foreground line-through" : ""}`} onClick={() => open(a.storage_path)}>
               <FileText className="me-1 inline size-4" />{a.file_name}
-            </button>
+            </Button>
             {removable && !a.superseded_at && (
               <Button type="button" variant="ghost" size="sm" onClick={() => onToggle?.(a.id)}>{removed?.includes(a.id) ? t("cancel") : t("removeFile")}</Button>
             )}

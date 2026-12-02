@@ -7,6 +7,9 @@ Source of truth: the original DayDay specification + approved plan (.lovable/pla
   - [ ] B2 Server rules: warnings, idempotency, 48-hour corrections, permissions, ledger/balance
   - [ ] B3 Automated tests: purchases, payments, returns, duplicates, corrections, permissions, acceptance tests 1–12, 19–23, 25–27
   - [ ] B4 Screens: suppliers, items, purchases (standard + quick), payments, returns, histories, corrections, attachments
+  - [ ] Owner decisions: optional supplier phone; supplier-scoped invoice duplicates; confirmable duplicate payments; mandatory financial correction reasons
+  - [ ] Verify historical QB audit identification and temporary owner session cleanup before screen testing
+  - [ ] Actual screen workflow tests, including financial readback, offline drafts, and Stay / Discard
   - [ ] B5 Report Phase B test results + limitations to owner (blocks Phase C)
 - [ ] Phase C — Operational stock (blocked: waits on owner review of Phase B)
 - [ ] Phase D — Controls, reports, exports

@@ -140,6 +140,33 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_test_labels: {
+        Row: {
+          audit_id: number
+          label: string
+          test_run: string
+        }
+        ComputedFields: never
+        Insert: {
+          audit_id: number
+          label?: string
+          test_run: string
+        }
+        Update: {
+          audit_id?: number
+          label?: string
+          test_run?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_test_labels_audit_id_fkey"
+            columns: ["audit_id"]
+            isOneToOne: true
+            referencedRelation: "audit_log"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       balance_verifications: {
         Row: {
           as_of_date: string
