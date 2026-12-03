@@ -17,9 +17,22 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedItemsRouteImport } from './routes/_authenticated/items'
+import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
+import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated/purchases'
+import { Route as AuthenticatedReturnsRouteImport } from './routes/_authenticated/returns'
 import { Route as AuthenticatedSessionsRouteImport } from './routes/_authenticated/sessions'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated/suppliers'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
+import { Route as AuthenticatedPaymentsIdRouteImport } from './routes/_authenticated/payments_.$id'
+import { Route as AuthenticatedPaymentsNewRouteImport } from './routes/_authenticated/payments_.new'
+import { Route as AuthenticatedPurchasesIdRouteImport } from './routes/_authenticated/purchases_.$id'
+import { Route as AuthenticatedPurchasesNewRouteImport } from './routes/_authenticated/purchases_.new'
+import { Route as AuthenticatedPurchasesQuickRouteImport } from './routes/_authenticated/purchases_.quick'
+import { Route as AuthenticatedReturnsIdRouteImport } from './routes/_authenticated/returns_.$id'
+import { Route as AuthenticatedReturnsNewRouteImport } from './routes/_authenticated/returns_.new'
+import { Route as AuthenticatedSuppliersIdRouteImport } from './routes/_authenticated/suppliers_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -61,6 +74,26 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedItemsRoute = AuthenticatedItemsRouteImport.update({
+  id: '/items',
+  path: '/items',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPaymentsRoute = AuthenticatedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPurchasesRoute = AuthenticatedPurchasesRouteImport.update({
+  id: '/purchases',
+  path: '/purchases',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedReturnsRoute = AuthenticatedReturnsRouteImport.update({
+  id: '/returns',
+  path: '/returns',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSessionsRoute = AuthenticatedSessionsRouteImport.update({
   id: '/sessions',
   path: '/sessions',
@@ -71,11 +104,61 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSuppliersRoute = AuthenticatedSuppliersRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPaymentsIdRoute = AuthenticatedPaymentsIdRouteImport.update({
+  id: '/payments_/$id',
+  path: '/payments/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPaymentsNewRoute =
+  AuthenticatedPaymentsNewRouteImport.update({
+    id: '/payments_/new',
+    path: '/payments/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPurchasesIdRoute =
+  AuthenticatedPurchasesIdRouteImport.update({
+    id: '/purchases_/$id',
+    path: '/purchases/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPurchasesNewRoute =
+  AuthenticatedPurchasesNewRouteImport.update({
+    id: '/purchases_/new',
+    path: '/purchases/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPurchasesQuickRoute =
+  AuthenticatedPurchasesQuickRouteImport.update({
+    id: '/purchases_/quick',
+    path: '/purchases/quick',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedReturnsIdRoute = AuthenticatedReturnsIdRouteImport.update({
+  id: '/returns_/$id',
+  path: '/returns/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedReturnsNewRoute = AuthenticatedReturnsNewRouteImport.update({
+  id: '/returns_/new',
+  path: '/returns/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSuppliersIdRoute =
+  AuthenticatedSuppliersIdRouteImport.update({
+    id: '/suppliers_/$id',
+    path: '/suppliers/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -85,9 +168,22 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/items': typeof AuthenticatedItemsRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
+  '/purchases': typeof AuthenticatedPurchasesRoute
+  '/returns': typeof AuthenticatedReturnsRoute
   '/sessions': typeof AuthenticatedSessionsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/suppliers': typeof AuthenticatedSuppliersRoute
   '/users': typeof AuthenticatedUsersRoute
+  '/payments/$id': typeof AuthenticatedPaymentsIdRoute
+  '/payments/new': typeof AuthenticatedPaymentsNewRoute
+  '/purchases/$id': typeof AuthenticatedPurchasesIdRoute
+  '/purchases/new': typeof AuthenticatedPurchasesNewRoute
+  '/purchases/quick': typeof AuthenticatedPurchasesQuickRoute
+  '/returns/$id': typeof AuthenticatedReturnsIdRoute
+  '/returns/new': typeof AuthenticatedReturnsNewRoute
+  '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -97,9 +193,22 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/items': typeof AuthenticatedItemsRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
+  '/purchases': typeof AuthenticatedPurchasesRoute
+  '/returns': typeof AuthenticatedReturnsRoute
   '/sessions': typeof AuthenticatedSessionsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/suppliers': typeof AuthenticatedSuppliersRoute
   '/users': typeof AuthenticatedUsersRoute
+  '/payments/$id': typeof AuthenticatedPaymentsIdRoute
+  '/payments/new': typeof AuthenticatedPaymentsNewRoute
+  '/purchases/$id': typeof AuthenticatedPurchasesIdRoute
+  '/purchases/new': typeof AuthenticatedPurchasesNewRoute
+  '/purchases/quick': typeof AuthenticatedPurchasesQuickRoute
+  '/returns/$id': typeof AuthenticatedReturnsIdRoute
+  '/returns/new': typeof AuthenticatedReturnsNewRoute
+  '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -111,9 +220,22 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/items': typeof AuthenticatedItemsRoute
+  '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
+  '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
+  '/_authenticated/returns': typeof AuthenticatedReturnsRoute
   '/_authenticated/sessions': typeof AuthenticatedSessionsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/suppliers': typeof AuthenticatedSuppliersRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
+  '/_authenticated/payments_/$id': typeof AuthenticatedPaymentsIdRoute
+  '/_authenticated/payments_/new': typeof AuthenticatedPaymentsNewRoute
+  '/_authenticated/purchases_/$id': typeof AuthenticatedPurchasesIdRoute
+  '/_authenticated/purchases_/new': typeof AuthenticatedPurchasesNewRoute
+  '/_authenticated/purchases_/quick': typeof AuthenticatedPurchasesQuickRoute
+  '/_authenticated/returns_/$id': typeof AuthenticatedReturnsIdRoute
+  '/_authenticated/returns_/new': typeof AuthenticatedReturnsNewRoute
+  '/_authenticated/suppliers_/$id': typeof AuthenticatedSuppliersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -125,9 +247,22 @@ export interface FileRouteTypes {
     | '/setup'
     | '/change-password'
     | '/dashboard'
+    | '/items'
+    | '/payments'
+    | '/purchases'
+    | '/returns'
     | '/sessions'
     | '/settings'
+    | '/suppliers'
     | '/users'
+    | '/payments/$id'
+    | '/payments/new'
+    | '/purchases/$id'
+    | '/purchases/new'
+    | '/purchases/quick'
+    | '/returns/$id'
+    | '/returns/new'
+    | '/suppliers/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -137,9 +272,22 @@ export interface FileRouteTypes {
     | '/setup'
     | '/change-password'
     | '/dashboard'
+    | '/items'
+    | '/payments'
+    | '/purchases'
+    | '/returns'
     | '/sessions'
     | '/settings'
+    | '/suppliers'
     | '/users'
+    | '/payments/$id'
+    | '/payments/new'
+    | '/purchases/$id'
+    | '/purchases/new'
+    | '/purchases/quick'
+    | '/returns/$id'
+    | '/returns/new'
+    | '/suppliers/$id'
   id:
     | '__root__'
     | '/'
@@ -150,9 +298,22 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_authenticated/change-password'
     | '/_authenticated/dashboard'
+    | '/_authenticated/items'
+    | '/_authenticated/payments'
+    | '/_authenticated/purchases'
+    | '/_authenticated/returns'
     | '/_authenticated/sessions'
     | '/_authenticated/settings'
+    | '/_authenticated/suppliers'
     | '/_authenticated/users'
+    | '/_authenticated/payments_/$id'
+    | '/_authenticated/payments_/new'
+    | '/_authenticated/purchases_/$id'
+    | '/_authenticated/purchases_/new'
+    | '/_authenticated/purchases_/quick'
+    | '/_authenticated/returns_/$id'
+    | '/_authenticated/returns_/new'
+    | '/_authenticated/suppliers_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,6 +383,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/items': {
+      id: '/_authenticated/items'
+      path: '/items'
+      fullPath: '/items'
+      preLoaderRoute: typeof AuthenticatedItemsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments': {
+      id: '/_authenticated/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/purchases': {
+      id: '/_authenticated/purchases'
+      path: '/purchases'
+      fullPath: '/purchases'
+      preLoaderRoute: typeof AuthenticatedPurchasesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/returns': {
+      id: '/_authenticated/returns'
+      path: '/returns'
+      fullPath: '/returns'
+      preLoaderRoute: typeof AuthenticatedReturnsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/sessions': {
       id: '/_authenticated/sessions'
       path: '/sessions'
@@ -236,11 +425,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/suppliers': {
+      id: '/_authenticated/suppliers'
+      path: '/suppliers'
+      fullPath: '/suppliers'
+      preLoaderRoute: typeof AuthenticatedSuppliersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/users': {
       id: '/_authenticated/users'
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof AuthenticatedUsersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments_/$id': {
+      id: '/_authenticated/payments_/$id'
+      path: '/payments/$id'
+      fullPath: '/payments/$id'
+      preLoaderRoute: typeof AuthenticatedPaymentsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments_/new': {
+      id: '/_authenticated/payments_/new'
+      path: '/payments/new'
+      fullPath: '/payments/new'
+      preLoaderRoute: typeof AuthenticatedPaymentsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/purchases_/$id': {
+      id: '/_authenticated/purchases_/$id'
+      path: '/purchases/$id'
+      fullPath: '/purchases/$id'
+      preLoaderRoute: typeof AuthenticatedPurchasesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/purchases_/new': {
+      id: '/_authenticated/purchases_/new'
+      path: '/purchases/new'
+      fullPath: '/purchases/new'
+      preLoaderRoute: typeof AuthenticatedPurchasesNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/purchases_/quick': {
+      id: '/_authenticated/purchases_/quick'
+      path: '/purchases/quick'
+      fullPath: '/purchases/quick'
+      preLoaderRoute: typeof AuthenticatedPurchasesQuickRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/returns_/$id': {
+      id: '/_authenticated/returns_/$id'
+      path: '/returns/$id'
+      fullPath: '/returns/$id'
+      preLoaderRoute: typeof AuthenticatedReturnsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/returns_/new': {
+      id: '/_authenticated/returns_/new'
+      path: '/returns/new'
+      fullPath: '/returns/new'
+      preLoaderRoute: typeof AuthenticatedReturnsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/suppliers_/$id': {
+      id: '/_authenticated/suppliers_/$id'
+      path: '/suppliers/$id'
+      fullPath: '/suppliers/$id'
+      preLoaderRoute: typeof AuthenticatedSuppliersIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -249,17 +501,43 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedChangePasswordRoute: typeof AuthenticatedChangePasswordRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedItemsRoute: typeof AuthenticatedItemsRoute
+  AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
+  AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
+  AuthenticatedReturnsRoute: typeof AuthenticatedReturnsRoute
   AuthenticatedSessionsRoute: typeof AuthenticatedSessionsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRoute
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
+  AuthenticatedPaymentsIdRoute: typeof AuthenticatedPaymentsIdRoute
+  AuthenticatedPaymentsNewRoute: typeof AuthenticatedPaymentsNewRoute
+  AuthenticatedPurchasesIdRoute: typeof AuthenticatedPurchasesIdRoute
+  AuthenticatedPurchasesNewRoute: typeof AuthenticatedPurchasesNewRoute
+  AuthenticatedPurchasesQuickRoute: typeof AuthenticatedPurchasesQuickRoute
+  AuthenticatedReturnsIdRoute: typeof AuthenticatedReturnsIdRoute
+  AuthenticatedReturnsNewRoute: typeof AuthenticatedReturnsNewRoute
+  AuthenticatedSuppliersIdRoute: typeof AuthenticatedSuppliersIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChangePasswordRoute: AuthenticatedChangePasswordRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedItemsRoute: AuthenticatedItemsRoute,
+  AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
+  AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
+  AuthenticatedReturnsRoute: AuthenticatedReturnsRoute,
   AuthenticatedSessionsRoute: AuthenticatedSessionsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedSuppliersRoute: AuthenticatedSuppliersRoute,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
+  AuthenticatedPaymentsIdRoute: AuthenticatedPaymentsIdRoute,
+  AuthenticatedPaymentsNewRoute: AuthenticatedPaymentsNewRoute,
+  AuthenticatedPurchasesIdRoute: AuthenticatedPurchasesIdRoute,
+  AuthenticatedPurchasesNewRoute: AuthenticatedPurchasesNewRoute,
+  AuthenticatedPurchasesQuickRoute: AuthenticatedPurchasesQuickRoute,
+  AuthenticatedReturnsIdRoute: AuthenticatedReturnsIdRoute,
+  AuthenticatedReturnsNewRoute: AuthenticatedReturnsNewRoute,
+  AuthenticatedSuppliersIdRoute: AuthenticatedSuppliersIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

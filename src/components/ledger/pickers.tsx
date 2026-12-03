@@ -14,11 +14,14 @@ import { useItems, useRecentItems, useSuppliers, type ItemRow } from "@/hooks/us
 import { useSession } from "@/hooks/use-session";
 import { useOnline } from "@/hooks/use-online";
 import { Field, StatusBadge, useTk } from "./bits";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import { OfflineBanner } from "@/components/form-tools";
+import { useDraftClose } from "./draft-close";
 import { useLedgerSave } from "./save-flow";
 
 /** Supplier selector. Only active suppliers (plus the user's own pending ones when allowPending) can be chosen. */
-export function SupplierPicker({ value, onChange, allowPending, allowCreate, createContext = "standalone", invalid }: {
-  value: string; onChange: (id: string) => void; allowPending?: boolean; allowCreate?: boolean; createContext?: "standalone" | "purchase"; invalid?: boolean;
+export function SupplierPicker({ value, onChange, allowPending, allowCreate, createContext = "standalone", invalid, disabled }: {
+  value: string; onChange: (id: string) => void; allowPending?: boolean; allowCreate?: boolean; createContext?: "standalone" | "purchase"; invalid?: boolean; disabled?: boolean;
 }) {
   const { t } = useI18n();
   const { me } = useSession();
@@ -32,7 +35,7 @@ export function SupplierPicker({ value, onChange, allowPending, allowCreate, cre
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" role="combobox" aria-label={t("supplier")} aria-invalid={invalid || undefined} className="w-full justify-between font-normal">
+          <Button type="button" variant="outline" disabled={disabled} role="combobox" aria-label={t("supplier")} aria-invalid={invalid || undefined} className="w-full justify-between font-normal">
             <span className="truncate">{selected ? selected.name : t("chooseSupplier")}</span>
             <span className="flex items-center gap-2">{selected && selected.status !== "active" && <StatusBadge status={selected.status} />}<ChevronsUpDown className="size-4 opacity-50" /></span>
           </Button>
@@ -79,7 +82,10 @@ export function SupplierPicker({ value, onChange, allowPending, allowCreate, cre
 export function SupplierDialog({ initialName = "", context, onClose, onCreated }: { initialName?: string; context: "standalone" | "purchase"; onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useI18n();
   const online = useOnline();
-  const [v, setV] = useState({ id: newId(), name: initialName, phone: "", address: "", notes: "" });
+  const {me}=useSession();
+  const draft=useFormDraft(`${me?.id}.supplier.new.${context}`,{id:newId(),name:initialName,phone:"",address:"",notes:""});
+  const v=draft.values;const setV=draft.update;
+  const closeDraft=useDraftClose(draft.dirty,draft.clear,onClose);
   const [tried, setTried] = useState(false);
   const save = useLedgerSave("supplier.create");
   const errs = { name: !v.name.trim() ? t("required") : null, phone: !!v.phone.trim() && (v.phone.replace(/\D/g, "").length < 8 || v.phone.replace(/\D/g, "").length > 15) ? t("err_phone_invalid") : null };
@@ -88,12 +94,13 @@ export function SupplierDialog({ initialName = "", context, onClose, onCreated }
     if (errs.name || errs.phone) return;
     save.run((ack) => callLedger<SaveResult>("create_supplier", { _p: { ...v, context }, _ack: ack }), (r) => {
       if (r.status !== "saved") return;
+      draft.clear();
       toast.success(r["supplier_status"] === "pending" ? t("pendingSupplierNote") : t("savedOk"));
       onCreated(v.id);
     });
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && closeDraft.close()}>
       <DialogContent>
         <DialogHeader><DialogTitle>{t("newSupplier")}</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -104,10 +111,10 @@ export function SupplierDialog({ initialName = "", context, onClose, onCreated }
           {context === "purchase" && <p className="text-xs text-muted-foreground">{t("dupSupplierPurchaseNote")}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t("cancel")}</Button>
+          <Button variant="outline" onClick={closeDraft.close}>{t("cancel")}</Button>
           <Button onClick={submit} disabled={!online || save.busy}>{save.busy ? t("saving") : t("save")}</Button>
         </DialogFooter>
-        {save.dialog}
+        <OfflineBanner/>{closeDraft.guard}{save.dialog}
       </DialogContent>
     </Dialog>
   );
@@ -186,7 +193,9 @@ export function ItemDialog({ initialName = "", item, hasHistory, onClose, onSave
   const { me } = useSession();
   const online = useOnline();
   const owner = me?.role === "owner";
-  const [v, setV] = useState({ id: item?.id ?? newId(), name: item?.name ?? initialName, unit: item?.unit ?? "" });
+  const draft=useFormDraft(`${me?.id}.item.${item?.id??"new"}`,{id:item?.id??newId(),name:item?.name??initialName,unit:item?.unit??""});
+  const v=draft.values;const setV=draft.update;
+  const closeDraft=useDraftClose(draft.dirty,draft.clear,onClose);
   const [tried, setTried] = useState(false);
   const save = useLedgerSave(item ? "item.update" : "item.create");
   const nameLocked = !!item && !!hasHistory && !owner;
@@ -198,12 +207,13 @@ export function ItemDialog({ initialName = "", item, hasHistory, onClose, onSave
     const fn = item ? "update_item" : "create_item";
     save.run((ack) => callLedger<SaveResult>(fn, { _p: v, _ack: ack }), (r) => {
       if (r.status !== "saved") return;
+      draft.clear();
       toast.success(t("savedOk"));
       onSaved({ id: v.id, name: v.name.trim(), unit: v.unit, is_active: item?.is_active ?? true, created_at: item?.created_at ?? new Date().toISOString(), created_by: item?.created_by ?? me?.id ?? "" });
     });
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && closeDraft.close()}>
       <DialogContent>
         <DialogHeader><DialogTitle>{item ? t("edit") : t("newItem")}</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -223,10 +233,10 @@ export function ItemDialog({ initialName = "", item, hasHistory, onClose, onSave
           {item && hasHistory && <p className="text-xs text-muted-foreground">{t("usedLocked")} {!owner && t("renameLaterPhase")}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t("cancel")}</Button>
+          <Button variant="outline" onClick={closeDraft.close}>{t("cancel")}</Button>
           <Button onClick={submit} disabled={!online || save.busy || (nameLocked && unitLocked)}>{save.busy ? t("saving") : t("save")}</Button>
         </DialogFooter>
-        {save.dialog}
+        <OfflineBanner/>{closeDraft.guard}{save.dialog}
       </DialogContent>
     </Dialog>
   );

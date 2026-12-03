@@ -56,15 +56,20 @@ def save(tok, fn, p, ack=None):
 def bal(tok, sid): return float(ok(rpc(tok, "supplier_balance", _sid=sid)))
 
 def main():
+    TRACK["audit_start"] = (admin("GET", "/rest/v1/audit_log?select=id&order=id.desc&limit=1").json() or [{"id": 0}])[0]["id"]
     owners = admin("GET", "/rest/v1/user_roles?role=eq.owner&select=user_id").json()
     if owners:
-        # A real owner session (no email is sent, password untouched); signed out again in cleanup.
         o_id = owners[0]["user_id"]
-        email = admin("GET", f"/auth/v1/admin/users/{o_id}").json()["email"]
-        link = admin("POST", "/auth/v1/admin/generate_link", json={"type": "magiclink", "email": email}).json()
-        th = link.get("hashed_token") or link.get("properties", {}).get("hashed_token")
-        v = requests.post(SB + "/auth/v1/verify", headers={"apikey": KEY}, json={"type": "magiclink", "token_hash": th}).json()
-        OW = v["access_token"]; TRACK["owner_token"] = OW
+        # Use only the authorized CLI session; never mint owner links or change credentials.
+        with open(os.path.expanduser("~/.cache/lovable-auth/session.json")) as f:
+            session = json.load(f)
+        auth = session.get("session", session)
+        OW = auth.get("access_token") or auth.get("accessToken")
+        if not OW: raise RuntimeError("Run lovable auth-session before these tests")
+        active = rpc(OW, "is_active_session")
+        if active.status_code >= 300 or active.json() is not True:
+            raise RuntimeError("Consented testing token lacks an active DayDay session; owner database checks are not run. Never bypass session consent.")
+        TRACK["owner_token"] = OW
     else:
         o_id, OW = mkuser("qbowner", "owner")
     TRACK["owner"] = o_id
@@ -79,6 +84,12 @@ def main():
     check("Duplicate item name warns before saving", w["status"] == "warnings" and w["warnings"][0]["code"] == "duplicate_item")
     w = ok(rpc(ST, "create_supplier", _p={"id": U(), "name": "Other", "phone": "22333444"}, _ack=[]))
     check("Duplicate supplier phone warns", w["status"] == "warnings" and w["warnings"][0]["matches"][0]["match"] == "phone")
+
+    optional_sup = U()
+    r = ok(rpc(ST, "create_supplier", _p={"id": optional_sup, "name": "QB Optional Phone"}, _ack=[]))
+    check("Supplier phone may be omitted", r["status"] == "saved")
+    r = ok(rpc(ST, "update_supplier", _p={"id": optional_sup, "name": "QB Optional Phone", "phone": ""}, _ack=[]))
+    check("Supplier phone may be cleared", r["status"] == "saved")
 
     # 1-3 opening 0 + purchase 100
     ok(rpc(OW, "set_opening_balance", _sid=sup, _amount="0.000", _effective_date=D(), _notes=None, _reason=None))
@@ -101,6 +112,16 @@ def main():
           w["status"] == "warnings" and m.get("invoice_ref") == "INV-1" and float(m.get("total", 0)) == 100 and m["lines"][0]["item_name"] == "QB Tomatoes")
     check("Exact duplicate line detected", "duplicate_line" in codes)
     check("Unconfirmed duplicate is not saved", len(get(OW, f"purchases?supplier_id=eq.{sup}&select=id")) == 1)
+    w = ok(rpc(ST, "create_purchase", _p={"id": U(), "supplier_id": optional_sup, "effective_date": D(), "invoice_ref": "INV-1", "lines": [{"item_id": item, "quantity": "1", "unit_price": "2", "stock_count": "0"}]}, _ack=[]))
+    check("Same invoice number at another supplier does not warn", not any(x["code"] == "duplicate_purchase" for x in w.get("warnings", [])))
+    admin("DELETE", f"/rest/v1/purchase_lines?purchase_id=eq.{w.get("id")}")
+    admin("DELETE", f"/rest/v1/purchases?id=eq.{w.get("id")}")
+    w = ok(rpc(ST, "create_purchase", _p={"id": U(), "supplier_id": sup, "effective_date": D(1), "invoice_ref": "INV-1", "lines": [{"item_id": item, "quantity": "1", "unit_price": "2", "stock_count": "0"}]}, _ack=[]))
+    check("Same supplier invoice number warns even on another date", any(x["code"] == "duplicate_purchase" for x in w.get("warnings", [])))
+    for fn, args in [("correct_purchase", {"_pid": p1}), ("correct_payment", {"_id": U()}), ("correct_return", {"_id": U()})]:
+        e = err(rpc(ST, fn, _correction_id=U(), _p={}, _reason="  ", **args))
+        check(fn + " requires a nonblank correction reason", "reason_required" in e, e)
+
     # validation
     e = err(rpc(ST, "create_purchase", _p={"id": U(), "supplier_id": sup, "effective_date": str(today + datetime.timedelta(days=2)),
         "lines": [{"item_id": item, "quantity": "1", "unit_price": "1", "stock_count": "0"}]}, _ack=[]))
@@ -189,17 +210,17 @@ def main():
     check("T22 original values recoverable", len(c) == 1 and float(c[0]["before_data"]["total"]) == 100 and float(c[0]["after_data"]["total"]) == 120)
     n = get(OW, "notifications?kind=eq.purchase_corrected&select=params")
     check("T23 correction notifies owner", len(n) == 1)
-    e = err(rpc(ST2, "correct_purchase", _correction_id=U(), _pid=p1, _p=fix, _reason=None))
+    e = err(rpc(ST2, "correct_purchase", _correction_id=U(), _pid=p1, _p=fix, _reason="QB correction reason"))
     check("T14 staff cannot correct colleague's record", "not_your_record" in e, e)
     # 48h window
     old = (datetime.datetime.utcnow() - datetime.timedelta(hours=49)).isoformat() + "Z"
     admin("PATCH", f"/rest/v1/payments?id=eq.{pay}", json={"created_at": old})
-    e = err(rpc(ST, "correct_payment", _correction_id=U(), _id=pay, _p={"amount": "41", "effective_date": D(), "reference": "CHQ-9"}, _reason=None))
+    e = err(rpc(ST, "correct_payment", _correction_id=U(), _id=pay, _p={"amount": "41", "effective_date": D(), "reference": "CHQ-9"}, _reason="QB correction reason"))
     check("T20 staff cannot correct after 48 hours", "correction_window_closed" in e, e)
     ok(rpc(OW, "correct_payment", _correction_id=U(), _id=pay, _p={"amount": "41.000", "effective_date": D(), "reference": "CHQ-9"}, _reason="Bank slip"))
     c = get(OW, f"corrections?entity_id=eq.{pay}&select=before_data,corrected_by")
     check("T21 owner corrects older record with full history", bal(ST, sup) == 93.5 and float(c[0]["before_data"]["amount"]) == 40 and c[0]["corrected_by"] == o_id)
-    ok(rpc(ST, "correct_return", _correction_id=U(), _id=ret, _p={"item_id": item, "quantity": "1", "total_value": "12.000", "effective_date": D(), "reason": "Spoiled"}, _reason=None))
+    ok(rpc(ST, "correct_return", _correction_id=U(), _id=ret, _p={"item_id": item, "quantity": "1", "total_value": "12.000", "effective_date": D(), "reason": "Spoiled"}, _reason="QB correction reason"))
     check("Return correction recalculates once (92.500)", bal(ST, sup) == 92.5)
     check("T23 return correction notifies owner", len(get(OW, "notifications?kind=eq.return_corrected&select=id")) == 1)
 
@@ -269,6 +290,10 @@ TRACK = {}
 def cleanup():
     """Deletes only records belonging to suppliers/items created by the synthetic staff accounts (never the owner's real data)."""
     ids = ",".join(created_users)
+    # Captured audit lower bound, not a broad prefix/time guess.
+    for row in admin("GET", f"/rest/v1/audit_log?id=gt.{TRACK.get('audit_start', 0)}&select=id,actor_id,summary,before_data,after_data").json():
+        if row.get("actor_id") not in created_users + [TRACK.get("owner")] and "QB" not in str(row).upper(): continue
+        admin("POST", "/rest/v1/audit_test_labels", json={"audit_id": row["id"], "test_run": "QB Phase B regression checks", "label": "TEST ACTIVITY — NOT A BUSINESS TRANSACTION"})
     if not ids: return
     sel = lambda path: [x["id"] for x in admin("GET", path).json()]
     inn = lambda xs: "in.(" + ",".join(xs) + ")"

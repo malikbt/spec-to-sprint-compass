@@ -36,6 +36,13 @@
       "when": 1796181965012,
       "tag": "0004_phase_b_owner_decisions_and_test_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796267696165,
+      "tag": "0005_allow_empty_optional_supplier_phone",
+      "breakpoints": true
     }
   ]
 }

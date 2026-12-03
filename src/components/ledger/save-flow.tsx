@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { useI18n } from "@/lib/i18n";
 import { errorKey, LedgerError, money, reportActionResult, type SaveResult, type Warning } from "@/lib/ledger";
 import { LEDGER_KEYS } from "@/hooks/use-ledger-data";
+import { useOnline } from "@/hooks/use-online";
 import { useTk } from "./bits";
 
 type Call = (ack: string[]) => Promise<SaveResult>;
@@ -21,13 +22,16 @@ export function useLedgerSave(action: string) {
   const { t } = useI18n();
   const tk = useTk();
   const qc = useQueryClient();
+  const online = useOnline();
+  const busyRef = useRef(false);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
   const [busy, setBusy] = useState(false);
   const callRef = useRef<Call | null>(null);
   const doneRef = useRef<((r: SaveResult) => void) | null>(null);
 
   async function attempt(ack: string[]) {
-    if (!callRef.current) return;
+    if (!callRef.current || busyRef.current || !online) return;
+    busyRef.current=true;
     setBusy(true);
     try {
       const r = await callRef.current(ack);
@@ -50,6 +54,7 @@ export function useLedgerSave(action: string) {
         toast.error(t("notSavedRetry"));
       }
     } finally {
+      busyRef.current=false;
       setBusy(false);
     }
   }
@@ -64,7 +69,7 @@ export function useLedgerSave(action: string) {
     dialog: (
       <WarningsDialog
         warnings={warnings}
-        busy={busy}
+        busy={busy || !online}
         onCancel={() => setWarnings(null)}
         onConfirm={() => attempt((warnings ?? []).map((w) => w.code))}
       />

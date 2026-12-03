@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/form-tools";
@@ -14,10 +14,13 @@ export function useTk() {
 }
 
 export function Field({ label, error, children, hint, htmlFor }: { label: string; error?: string | null; children: ReactNode; hint?: string; htmlFor?: string }) {
+  const fieldId = useId();
+  const id = htmlFor ?? fieldId;
+  const child = isValidElement(children) ? cloneElement(children as ReactElement<Record<string, unknown>>, { id }) : children;
   return (
     <div className="space-y-1">
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {child}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       <FieldError msg={error ?? null} />
     </div>

@@ -12,7 +12,7 @@ export const recordsOptions = (kind: Kind) => queryOptions({
     if (kind === "purchase") {
       const {data,error} = await supabase.from("purchases").select("*, suppliers(name), purchase_lines(*, items(name, unit))").order("effective_date",{ascending:false}).order("created_at",{ascending:false});
       if(error) throw error;
-      return (data ?? []).map(p => ({...p, supplier_name:p.suppliers?.name ?? "",creator_name:names.get(p.created_by) ?? "—",total:p.purchase_lines.filter(l=>l.status==="active").reduce((s,l)=>s+Number(l.line_total),0),lines:p.purchase_lines.filter(l=>l.status!=="removed").sort((a,b)=>a.line_no-b.line_no).map(l=>({...l,item_name:l.items?.name ?? "",unit:l.items?.unit ?? ""}))}));
+      return (data ?? []).map(p => ({...p, supplier_name:p.suppliers?.name ?? "",creator_name:names.get(p.created_by) ?? "—",total:p.purchase_lines.filter(l=>l.status==="active").reduce((s,l)=>s+Number(l.line_total),0),lines:p.purchase_lines.filter(l=>l.status!=="removed").sort((a,b)=>a.line_no-b.line_no).map(l=>({...l,line_total:Number(l.line_total ?? 0),item_name:l.items?.name ?? "",unit:l.items?.unit ?? ""}))}));
     }
     if(kind === "payment") {
       const {data,error} = await supabase.from("payments").select("*, suppliers(name)").order("effective_date",{ascending:false}).order("created_at",{ascending:false});

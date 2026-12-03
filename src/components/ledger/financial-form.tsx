@@ -11,7 +11,8 @@ import { useI18n } from "@/lib/i18n";
 import { callLedger, newId, todayTunis, lineTotal, money, priceChangePct, isBigPriceChange, unitIsInteger } from "@/lib/ledger";
 import { recordsOptions, type Kind, type FinancialRecord } from "@/lib/ledger-records";
 import { useSession } from "@/hooks/use-session";
-import { useLastPrices, useSupplierBalance } from "@/hooks/use-ledger-data";
+import { useLastPrices, useSupplierBalance, useItems } from "@/hooks/use-ledger-data";
+import { useFileDraft } from "@/hooks/use-file-draft";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useOnline } from "@/hooks/use-online";
 import { OfflineBanner, UnsavedChangesGuard } from "@/components/form-tools";
@@ -26,9 +27,10 @@ export function FinancialForm({kind, record, quick=false}: {kind:Kind;record?:Fi
   const {data:records}=useSuspenseQuery(recordsOptions(kind));
   const [initial] = useState(()=>({id:record?.id ?? newId(),correction_id:newId(),supplier_id:record?.supplier_id ?? (kind==="purchase" ? [...records].filter(r=>r.created_by===me?.id).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0]?.supplier_id ?? "" : ""), effective_date:record?.effective_date ?? todayTunis(),invoice_ref:record?.invoice_ref ?? "",invoice_date:record?.invoice_date ?? "",notes:record?.notes ?? "",reference:record?.reference ?? "",amount:record ? money(record.total).replaceAll(",","") : "",item_id:record?.item_id ?? "",quantity:record?.quantity?.toString() ?? "",reason:record?.reason ?? "",correction_reason:"",price_confirmed:false,attachments_remove:[] as string[],lines:record?.lines.map(l=>({id:l.id,item_id:l.item_id,unit:l.unit,quantity:String(l.quantity),unit_price:String(l.unit_price),stock_count:String(l.stock_count),override_total:l.override_total?.toString() ?? "",override_reason:l.override_reason ?? ""})) ?? [blankLine()]}));
   const draft=useFormDraft(`${me?.id}.${kind}.${record?.id ?? (quick?"quick":"new")}`,initial); const v=draft.values;
-  const [files,setFiles]=useState<File[]>([]); const uploaded=useRef<UploadedFile[] | null>(null); const [saved,setSaved]=useState(false);
+  const fileDraft=useFileDraft(`${me?.id}.${kind}.${record?.id??(quick?"quick":"new")}`);const files=fileDraft.files;const setFiles=fileDraft.update; const uploaded=useRef<UploadedFile[] | null>(null); const [saved,setSaved]=useState(false);
   const save=useLedgerSave(`${kind}.${record?"correct":"create"}`);
-  const prices=useLastPrices(kind==="purchase"?v.lines.map(l=>l.item_id):[v.item_id]); const balance=useSupplierBalance(v.supplier_id);
+  const items=useItems();
+  const prices=useLastPrices(quick?(items.data??[]).map(i=>i.id):kind==="purchase"?v.lines.map(l=>l.item_id):[v.item_id]); const balance=useSupplierBalance(v.supplier_id);
   const attachments=useAttachments(kind==="payment"?"payment":"purchase",record?.id ?? "");
   const title=record?t("correct"):kind==="purchase"?(quick?t("quickEntry"):t("newPurchase")):kind==="payment"?t("newPayment"):t("newReturn");
   const patchLine=(id:string,patch:Partial<DraftLine>)=>draft.update({lines:v.lines.map(l=>l.id===id?{...l,...patch}:l),price_confirmed:false});
@@ -48,7 +50,7 @@ export function FinancialForm({kind, record, quick=false}: {kind:Kind;record?:Fi
     <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-semibold">{title}</h1><Button type="button" variant="outline" onClick={goBack}>{t("backToList")}</Button></div>
     <OfflineBanner/><UnsavedChangesGuard when={(draft.dirty||files.length>0)&&!saved} onDiscard={()=>{draft.clear();setFiles([]);}}/>
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label={t("supplier")}><SupplierPicker value={v.supplier_id} onChange={id=>draft.update({supplier_id:id})} allowPending={kind==="purchase"} allowCreate={!record} createContext={kind==="purchase"?"purchase":"standalone"}/></Field>
+      <Field label={t("supplier")}><SupplierPicker disabled={!!record} value={v.supplier_id} onChange={id=>draft.update({supplier_id:id})} allowPending={kind==="purchase"} allowCreate={!record} createContext={kind==="purchase"?"purchase":"standalone"}/></Field>
       <Field label={t("effectiveDate")}><Input aria-label={t("effectiveDate")} type="date" required max={todayTunis()} value={v.effective_date} onChange={e=>draft.update({effective_date:e.target.value})}/></Field>
     </div>
     {balance.data!=null&&<BalanceText value={Number(balance.data)}/>}
@@ -60,7 +62,7 @@ export function FinancialForm({kind, record, quick=false}: {kind:Kind;record?:Fi
           <div className="flex items-center justify-between"><legend className="font-semibold">{t("item")} {index+1}</legend>{!quick&&v.lines.length>1&&<Button type="button" size="icon" variant="ghost" aria-label={t("removeLine")} onClick={()=>draft.update({lines:v.lines.filter(x=>x.id!==l.id)})}><Trash2 className="size-4"/></Button>}</div>
           <ItemPicker value={l.item_id} allowCreate allowInactive={!!record} onChange={item=>patchLine(l.id,{item_id:item.id,unit:item.unit,unit_price:quick?(prices.data?.[item.id]?.unit_price?.toString() ?? ""):"",quantity:"",stock_count:""})}/>
           <div className="grid gap-3 sm:grid-cols-3"><Field label={t("quantity")}><NumField ariaLabel={t("quantity")} value={l.quantity} onChange={quantity=>patchLine(l.id,{quantity})} integer={unitIsInteger(l.unit)}/></Field><Field label={t("unitPrice")}><NumField ariaLabel={t("unitPrice")} value={l.unit_price} onChange={unit_price=>patchLine(l.id,{unit_price})}/></Field><Field label={t("stockCount")}><NumField ariaLabel={t("stockCount")} value={l.stock_count} onChange={stock_count=>patchLine(l.id,{stock_count})} integer={unitIsInteger(l.unit)}/></Field></div>
-          <p className={isBigPriceChange(pct)?"text-brand-red font-medium text-sm":"text-muted-foreground text-sm"}>{last==null?t("noPrevPrice"): <>{t("prevPrice")}: <Money value={last}/>{pct!=null&&<> · {t("priceDiff")}: {pct.toFixed(2)}% {isBigPriceChange(pct)&&t("priceChanged5")}</>}</p>
+          <p className={isBigPriceChange(pct)?"text-brand-red font-medium text-sm":"text-muted-foreground text-sm"}>{last==null?t("noPrevPrice"): <>{t("prevPrice")}: <Money value={last}/>{pct!=null&&<> · {t("priceDiff")}: {pct.toFixed(2)}% {isBigPriceChange(pct)&&t("priceChanged5")}</>}</>}</p>
           <div className="grid gap-3 sm:grid-cols-2"><Field label={t("overrideTotal")}><NumField ariaLabel={t("overrideTotal")} value={l.override_total} onChange={override_total=>patchLine(l.id,{override_total})}/></Field>{l.override_total&&<Field label={t("overrideReason")}><Input required aria-label={t("overrideReason")} value={l.override_reason} onChange={e=>patchLine(l.id,{override_reason:e.target.value})}/></Field>}</div>
           <p className="text-end font-semibold">{t("calcTotal")}: <Money value={total}/> · {t("lineTotal")}: <Money value={l.override_total||total}/></p>
         </fieldset>;
@@ -69,7 +71,7 @@ export function FinancialForm({kind, record, quick=false}: {kind:Kind;record?:Fi
       {quick&&<label className="flex items-center gap-2"><Checkbox checked={v.price_confirmed} onCheckedChange={checked=>draft.update({price_confirmed:checked===true})}/>{t("confirmPrice")}</label>}
       <p className="text-xl font-semibold text-end">{t("total")}: <Money value={v.lines.reduce((sum,l)=>sum+Number(l.override_total||lineTotal(l.quantity,l.unit_price)||0),0)}/></p>
     </> : <>
-      {kind==="return"&&<><Field label={t("item")}><ItemPicker value={v.item_id} onChange={item=>draft.update({item_id:item.id})}/></Field><Field label={t("quantity")}><NumField ariaLabel={t("quantity")} value={v.quantity} onChange={quantity=>draft.update({quantity})}/></Field></>}
+      {kind==="return"&&<><Field label={t("item")}><ItemPicker value={v.item_id} onChange={item=>draft.update({item_id:item.id})}/></Field><Field label={t("quantity")}><NumField ariaLabel={t("quantity")} value={v.quantity} onChange={quantity=>draft.update({quantity})} integer={unitIsInteger(items.data?.find(i=>i.id===v.item_id)?.unit)}/></Field></>}
       <Field label={kind==="return"?t("returnValue"):t("amount")}><NumField ariaLabel={kind==="return"?t("returnValue"):t("amount")} value={v.amount} onChange={amount=>draft.update({amount})}/></Field>
       {kind==="payment"&&<Field label={t("reference")}><Input aria-label={t("reference")} value={v.reference} onChange={e=>draft.update({reference:e.target.value})}/></Field>}
       {kind==="return"&&<Field label={t("reason")}><Textarea required aria-label={t("reason")} value={v.reason} onChange={e=>draft.update({reason:e.target.value})}/></Field>}

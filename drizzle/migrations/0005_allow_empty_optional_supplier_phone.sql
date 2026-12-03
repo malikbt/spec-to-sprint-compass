@@ -1,0 +1,2 @@
+ALTER TABLE public.suppliers DROP CONSTRAINT suppliers_phone_check;
+ALTER TABLE public.suppliers ADD CONSTRAINT suppliers_phone_check CHECK (phone = '' OR length(regexp_replace(phone, '\D', '', 'g')) BETWEEN 8 AND 15);

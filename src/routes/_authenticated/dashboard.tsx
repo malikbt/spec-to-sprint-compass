@@ -1,5 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, Package, Receipt, RotateCcw, Users, MonitorSmartphone, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import { callLedger, todayTunis } from "@/lib/ledger";
+import { useBalances } from "@/hooks/use-ledger-data";
+import { Money } from "@/components/ledger/bits";
 import { useSession } from "@/hooks/use-session";
 import { useI18n, type Dict } from "@/lib/i18n";
 
@@ -24,22 +29,25 @@ function PlannedTile({ label, icon: Icon, big }: { label: keyof Dict; icon?: Luc
 function Dashboard() {
   const { me } = useSession();
   const { t } = useI18n();
+  const balances=useBalances();
+  const spending=useQuery({queryKey:["spending",todayTunis()],enabled:me?.role==="owner",queryFn:()=>callLedger<number>("purchase_spending",{_from:todayTunis(),_to:todayTunis()})});
   if (!me) return null;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">{t("hello", { name: me.displayName })}</h1>
-        <p className="text-sm text-muted-foreground">{t("notYetHint")}</p>
+        
       </div>
 
+      <div className="flex flex-wrap gap-2"><Button asChild><Link to="/purchases/new"><Receipt className="size-4"/>{t("recordPurchase")}</Link></Button><Button asChild variant="outline"><Link to="/payments/new"><ClipboardList className="size-4"/>{t("recordPayment")}</Link></Button><Button asChild variant="outline"><Link to="/returns/new"><RotateCcw className="size-4"/>{t("recordReturn")}</Link></Button></div>
       {me.role === "staff" ? (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <PlannedTile label="recordPurchase" icon={Receipt} big />
+
             <PlannedTile label="recordStock" icon={Package} big />
-            <PlannedTile label="recordPayment" icon={ClipboardList} big />
-            <PlannedTile label="recordReturn" icon={RotateCcw} big />
+
+
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <PlannedTile label="recentActivity" />
@@ -49,9 +57,9 @@ function Dashboard() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <PlannedTile label="todaySpending" />
+            <section className="border-b py-4"><h2 className="text-sm text-muted-foreground">{t("todaySpending")}</h2><p className="text-2xl font-semibold"><Money value={spending.data}/></p></section>
             <PlannedTile label="spendingTrends" />
-            <PlannedTile label="supplierDebt" />
+            <section className="border-b py-4"><h2 className="text-sm text-muted-foreground">{t("supplierDebt")}</h2><p className="text-2xl font-semibold"><Money value={balances.data?.reduce((sum,b)=>sum+Math.max(Number(b.balance),0),0)}/></p><Link to="/suppliers" className="text-sm underline">{t("viewAll")}</Link></section>
             <PlannedTile label="alertsQueues" />
             <PlannedTile label="latestStockCount" />
             <PlannedTile label="recentActivity" />

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { clearFileDrafts } from "./use-file-draft";
+
 const PREFIX = "dayday.draft.";
 
 /**
@@ -47,6 +49,7 @@ export function useFormDraft<T extends object>(formKey: string, initial: T) {
 }
 
 export function clearAllDrafts() {
+  clearFileDrafts();
   if (typeof localStorage === "undefined") return;
   Object.keys(localStorage)
     .filter((k) => k.startsWith(PREFIX))
