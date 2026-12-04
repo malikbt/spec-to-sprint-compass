@@ -9,7 +9,7 @@ import { useSession } from "@/hooks/use-session";
 import { useI18n, type Dict } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Home — DayDay" }, { name: "description", content: "DayDay dashboard." }, { property: "og:title", content: "Home — DayDay" }, { property: "og:description", content: "DayDay dashboard." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: "Home — DayDay" }, { name: "description", content: "DayDay dashboard." }, { property: "og:title", content: "Home — DayDay" }, { property: "og:description", content: "DayDay dashboard." }] }),
   component: Dashboard,
 });
 

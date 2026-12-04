@@ -14,7 +14,7 @@ import { isValidPassword } from "@/lib/auth-logic";
 import { changeOwnPassword } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/_authenticated/change-password")({
-  head: () => ({ meta: [{ title: "Change password — DayDay" }, { name: "description", content: "Change your DayDay password." }, { property: "og:title", content: "Change password — DayDay" }, { property: "og:description", content: "Change your DayDay password." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: "Change password — DayDay" }, { name: "description", content: "Change your DayDay password." }, { property: "og:title", content: "Change password — DayDay" }, { property: "og:description", content: "Change your DayDay password." }] }),
   component: ChangePassword,
 });
 

@@ -73,4 +73,4 @@ export function useDirectory() {
 }
 
 /** Query keys that change whenever a financial record is saved. */
-export const LEDGER_KEYS = ["suppliers", "items", "balances", "balance", "purchases", "payments", "returns", "ledger", "recent-items", "last-prices", "purchase", "payment", "return", "spending", "corrections", "verifications", "opening", "allocations", "item-flags"];
+export const LEDGER_KEYS = ["suppliers", "items", "balances", "balance", "purchases", "payments", "returns", "ledger", "recent-items", "last-prices", "purchase", "payment", "return", "spending", "corrections", "verifications", "opening", "allocations", "item-flags", "cancellations"];

@@ -6,7 +6,7 @@ import { useTheme, type ThemePref } from "@/lib/theme";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — DayDay" }, { name: "description", content: "Language and appearance." }, { property: "og:title", content: "Settings — DayDay" }, { property: "og:description", content: "Language and appearance." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: "Settings — DayDay" }, { name: "description", content: "Language and appearance." }, { property: "og:title", content: "Settings — DayDay" }, { property: "og:description", content: "Language and appearance." }] }),
   component: SettingsPage,
 });
 

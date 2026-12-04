@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
       { title: "Password recovery — DayDay" },
       { name: "description", content: "Owner password recovery for DayDay." },
       { property: "og:title", content: "Password recovery — DayDay" },

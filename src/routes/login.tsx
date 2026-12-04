@@ -14,7 +14,7 @@ import { getSetupStatus, signInWithUsername } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
       { title: "Sign in — DayDay" },
       { name: "description", content: "Sign in to DayDay." },
       { property: "og:title", content: "Sign in — DayDay" },

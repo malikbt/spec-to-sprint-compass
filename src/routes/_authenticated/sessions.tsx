@@ -8,7 +8,7 @@ import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/sessions")({
-  head: () => ({ meta: [{ title: "Active sessions — DayDay" }, { name: "description", content: "Review and revoke sign-in sessions." }, { property: "og:title", content: "Active sessions — DayDay" }, { property: "og:description", content: "Review and revoke sign-in sessions." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: "Active sessions — DayDay" }, { name: "description", content: "Review and revoke sign-in sessions." }, { property: "og:title", content: "Active sessions — DayDay" }, { property: "og:description", content: "Review and revoke sign-in sessions." }] }),
   component: () => (
     <OwnerOnly>
       <SessionsPage />

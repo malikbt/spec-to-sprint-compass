@@ -5,7 +5,7 @@ import { BrandMark } from "@/components/brand";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
       { title: "DayDay" },
       { name: "description", content: "DayDay operations: suppliers, purchases, payments and stock." },
       { property: "og:title", content: "DayDay" },

@@ -14,7 +14,7 @@ import { getSetupStatus, setupOwner } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/setup")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
       { title: "Setup — DayDay" },
       { name: "description", content: "Create the DayDay owner account." },
       { property: "og:title", content: "Setup — DayDay" },

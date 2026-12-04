@@ -20,3 +20,8 @@
 - Forms use `useFormDraft` (never store passwords), `OfflineBanner`, disabled save while offline, and `UnsavedChangesGuard` (Stay/Discard only). A save is shown as successful only after the server confirms.
 - Money uses `numeric(14,3)` and client-generated transaction UUIDs with unique constraints (Phase B onward).
 - `tests/e2e/phase_a_e2e.py` needs a database with no owner and synthetic accounts that are deleted afterwards.
+
+- Financial screens share typed record query options and one save/confirmation flow; database RPCs remain the sole financial authority.
+- Persist attachment drafts in IndexedDB alongside account-scoped text drafts; clear both on logout to avoid cross-account exposure.
+- Historical synthetic audit events have append-only companion labels, never edits to the original audit log, so test provenance remains explicit.
+- Browser tests use synthetic staff credentials through normal username sign-in; never generate owner sign-in links or weaken active-session validation for tests.

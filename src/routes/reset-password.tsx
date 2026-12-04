@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
       { title: "New password — DayDay" },
       { name: "description", content: "Set a new DayDay owner password." },
       { property: "og:title", content: "New password — DayDay" },

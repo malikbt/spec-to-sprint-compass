@@ -21,7 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { createStaffAccount, resetStaffPassword, setUserActive } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/_authenticated/users")({
-  head: () => ({ meta: [{ title: "Users — DayDay" }, { name: "description", content: "Manage DayDay staff accounts." }, { property: "og:title", content: "Users — DayDay" }, { property: "og:description", content: "Manage DayDay staff accounts." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: "Users — DayDay" }, { name: "description", content: "Manage DayDay staff accounts." }, { property: "og:title", content: "Users — DayDay" }, { property: "og:description", content: "Manage DayDay staff accounts." }] }),
   component: () => (
     <OwnerOnly>
       <UsersPage />

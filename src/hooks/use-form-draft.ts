@@ -31,7 +31,7 @@ export function useFormDraft<T extends object>(formKey: string, initial: T) {
     (patch: Partial<T>) => {
       setValues((prev) => {
         const next = { ...prev, ...patch };
-        localStorage.setItem(storageKey, JSON.stringify(next));
+        try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* The current form stays editable if storage is unavailable. */ }
         return next;
       });
     },
