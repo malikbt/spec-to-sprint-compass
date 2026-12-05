@@ -121,8 +121,8 @@ export function SupplierDialog({ initialName = "", context, onClose, onCreated }
 }
 
 /** Item selector with recent and frequent items. Inactive items stay visible with a label but cannot be chosen. */
-export function ItemPicker({ value, onChange, allowInactive, allowCreate, invalid }: {
-  value: string; onChange: (item: ItemRow) => void; allowInactive?: boolean; allowCreate?: boolean; invalid?: boolean;
+export function ItemPicker({ value, onChange, allowInactive, allowCreate, invalid, disabled }: {
+  value: string; onChange: (item: ItemRow) => void; allowInactive?: boolean; allowCreate?: boolean; invalid?: boolean; disabled?: boolean;
 }) {
   const { t } = useI18n();
   const tk = useTk();
@@ -153,7 +153,7 @@ export function ItemPicker({ value, onChange, allowInactive, allowCreate, invali
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" role="combobox" aria-label={t("item")} aria-invalid={invalid || undefined} className="w-full justify-between font-normal">
+          <Button type="button" variant="outline" disabled={disabled} role="combobox" aria-label={t("item")} aria-invalid={invalid || undefined} className="w-full justify-between font-normal">
             <span className="truncate">{selected ? `${selected.name} (${tk(`unit_${selected.unit}`, undefined, "unit")})` : t("chooseItem")}</span>
             <ChevronsUpDown className="size-4 opacity-50" />
           </Button>
