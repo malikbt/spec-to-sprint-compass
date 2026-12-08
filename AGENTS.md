@@ -25,3 +25,4 @@
 - Persist attachment drafts in IndexedDB alongside account-scoped text drafts; clear both on logout to avoid cross-account exposure.
 - Historical synthetic audit events have append-only companion labels, never edits to the original audit log, so test provenance remains explicit.
 - Browser tests use synthetic staff credentials through normal username sign-in; never generate owner sign-in links or weaken active-session validation for tests.
+- Account creation returns a safe password-rejection result for translated form feedback; keep provider password protection and automatic Staff assignment unchanged.

@@ -24,6 +24,11 @@ export function isValidPassword(pw: string): boolean {
   return typeof pw === "string" && pw.length >= MIN_PASSWORD_LENGTH && pw.length <= 128;
 }
 
+/** Only classify provider password rejections; unrelated failures remain generic. */
+export function isPasswordRejection(error: { code?: string | undefined; message: string }): boolean {
+  return error.code === "weak_password" || /password.*(?:weak|easy to guess|breach|leaked|at least|should contain|must contain)/i.test(error.message);
+}
+
 export interface LoginAttemptState {
   consecutiveFailures: number;
   lockedUntil: Date | null;

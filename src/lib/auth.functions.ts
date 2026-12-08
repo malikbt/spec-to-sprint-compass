@@ -5,6 +5,7 @@ import {
   afterFailure,
   internalEmailFor,
   isLocked,
+  isPasswordRejection,
   MIN_PASSWORD_LENGTH,
   normalizeUsername,
 } from "./auth-logic";
@@ -176,6 +177,7 @@ export const createStaffAccount = createServerFn({ method: "POST" })
       password: data.temporaryPassword,
       email_confirm: true,
     });
+    if (error && isPasswordRejection(error)) return { error: "PASSWORD_REJECTED" as const };
     if (error || !created.user) throw new Error(error?.message ?? "Could not create account");
     const uid = created.user.id;
     const p = await supabaseAdmin.from("profiles").insert({

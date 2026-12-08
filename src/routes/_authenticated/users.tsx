@@ -153,7 +153,11 @@ function AddStaffForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setErr(null);
     try {
-      await create({ data: { username: draft.values.username, displayName: draft.values.displayName, temporaryPassword: pw } });
+      const result = await create({ data: { username: draft.values.username, displayName: draft.values.displayName, temporaryPassword: pw } });
+      if (result.error === "PASSWORD_REJECTED") {
+        setErr(t("passwordRejected"));
+        return;
+      }
       draft.clear();
       toast.success(t("staffCreated"));
       onDone();
@@ -166,6 +170,7 @@ function AddStaffForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      <p className="text-sm text-muted-foreground">{t("staffAccountHint")}</p>
       <UnsavedChangesGuard when={draft.dirty && !busy} onDiscard={draft.clear} />
       <OfflineBanner />
       <div>
@@ -181,7 +186,8 @@ function AddStaffForm({ onDone }: { onDone: () => void }) {
       <div>
         <Label htmlFor="sp">{t("temporaryPassword")}</Label>
         <Input id="sp" type="text" dir="ltr" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} className="mt-1" />
-        {touched ? <FieldError msg={errors.pw} /> : <p className="mt-1 text-xs text-muted-foreground">{t("tempPasswordHint")}</p>}
+        <p className="mt-1 text-xs text-muted-foreground">{t("tempPasswordHint")}</p>
+        {touched && <FieldError msg={errors.pw} />}
       </div>
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       <Button type="submit" className="w-full" disabled={busy || !online}>{t("create")}</Button>
