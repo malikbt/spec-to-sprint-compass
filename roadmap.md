@@ -12,6 +12,7 @@ Source of truth: the original DayDay specification + approved plan (.lovable/pla
   - [x] Staff screen tests: 49 passed, including readback, offline drafts, Stay/Discard, repeated-failure audit, receipts and lost-response retry
   - [ ] Owner-only screen tests — blocked: consented test token lacks active-session ID; needs normal owner sign-in
   - [ ] Complete history pagination at scale and remaining filter/language/attachment test matrix
+    - [x] Bounded purchase/payment/return retrieval with unique ordering; 12 focused mocked retrieval tests passed (live large-history screen verification remains open)
   - [x] B5 Results and limitations documented in docs/phase-b-results.md; Phase B not declared complete
 - [ ] Phase C — Operational stock (blocked: waits on owner review of Phase B)
 - [ ] Phase D — Controls, reports, exports

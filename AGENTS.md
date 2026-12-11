@@ -22,6 +22,7 @@
 - `tests/e2e/phase_a_e2e.py` needs a database with no owner and synthetic accounts that are deleted afterwards.
 
 - Financial screens share typed record query options and one save/confirmation flow; database RPCs remain the sole financial authority.
+- Financial record histories use bounded range requests ordered by effective_date, created_at and unique id; continue until an empty batch and propagate failures so service row caps never silently truncate a successful result.
 - Persist attachment drafts in IndexedDB alongside account-scoped text drafts; clear both on logout to avoid cross-account exposure.
 - Historical synthetic audit events have append-only companion labels, never edits to the original audit log, so test provenance remains explicit.
 - Browser tests use synthetic staff credentials through normal username sign-in; never generate owner sign-in links or weaken active-session validation for tests.
